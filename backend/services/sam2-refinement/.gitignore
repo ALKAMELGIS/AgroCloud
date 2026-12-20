@@ -1,5 +1,0 @@
-checkpoints/
-__pycache__/
-*.pt
-*.pth
-.venv/

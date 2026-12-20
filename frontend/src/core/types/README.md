@@ -1,3 +1,0 @@
-# types
-
-Shared TypeScript types.
