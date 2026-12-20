@@ -137,9 +137,10 @@ export const FALLBACK_MODEL = 'anthropic/claude-haiku-5.5';
 async function openRouter(req, env) {
   const base = 'https://openrouter.ai/api/v1';
   const key = openRouterKey(env);
-  // No hidden reasoning: on some models it used the whole token allowance before any answer was written
-  // (finish "length", empty text) and it costs credit. The chat's agent loop does its own steps.
-  const extra = { reasoning: { enabled: false } };
+  // Low hidden reasoning, never returned: at the default level it used the whole token allowance before any
+  // answer was written (finish "length", empty text) and it costs credit. Some endpoints refuse to switch it
+  // off entirely, so it is kept small instead. The chat's agent loop does its own steps.
+  const extra = { reasoning: { effort: 'low', exclude: true } };
   try {
     return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)', extra });
   } catch (e) {
