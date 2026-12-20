@@ -92,13 +92,19 @@ export function toOpenAI(req) {
 export function fromOpenAI(j) {
   const msg = j?.choices?.[0]?.message || {};
   const content = [];
-  if (msg.content) content.push({ type: 'text', text: msg.content });
+  // Text may come as a string or as parts [{ type: 'text', text }] depending on the provider behind the router.
+  const text = typeof msg.content === 'string' ? msg.content
+    : Array.isArray(msg.content) ? msg.content.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('') : '';
+  if (text) content.push({ type: 'text', text });
   (msg.tool_calls || []).forEach((c) => {
     let input = {};
     try { input = JSON.parse(c.function?.arguments || '{}'); } catch { input = {}; }
     content.push({ type: 'tool_use', id: c.id, name: c.function?.name, input });
   });
-  return { content, stop_reason: (msg.tool_calls || []).length ? 'tool_use' : 'end_turn', model: j?.model };
+  const out = { content, stop_reason: (msg.tool_calls || []).length ? 'tool_use' : (j?.choices?.[0]?.finish_reason === 'length' ? 'max_tokens' : 'end_turn'), model: j?.model };
+  // Nothing usable came back: say why (shape only, no content or keys), so it can be fixed.
+  if (!content.length) out.empty = { finish: j?.choices?.[0]?.finish_reason || null, keys: Object.keys(msg), contentType: Array.isArray(msg.content) ? 'array' : typeof msg.content, choices: (j?.choices || []).length, error: j?.error?.message || null };
+  return out;
 }
 
 /** One turn on an OpenAI-compatible server: AgroCloud AI, or Claude through OpenRouter. */
