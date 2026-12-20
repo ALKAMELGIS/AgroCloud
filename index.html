@@ -1586,12 +1586,20 @@
       });
       if (!msgs.length || msgs[0].role !== 'user') msgs.unshift({ role: 'user', content: '(start)' });
       var schema = tools.map(function (t) { return { name: t.name, description: t.description, input_schema: t.inputSchema || { type: 'object', properties: {} } }; });
+      var askedToWrite = false;
       var round = function (n) {
         return post({ system: system, messages: msgs, tools: schema, max_tokens: 1000 }).then(function (res) {
           var blocks = res.content || [];
           var calls = blocks.filter(function (b) { return b.type === 'tool_use'; });
           var text = blocks.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
-          if (!calls.length || n >= 8) return { text: text, truncated: res.stop_reason === 'max_tokens', modelTierApplied: res.model };
+          // An empty answer after reading data (a small model can stop without writing): ask once to write it.
+          if (!calls.length && !text && !askedToWrite && n < 8) {
+            askedToWrite = true;
+            msgs.push({ role: 'assistant', content: blocks.length ? blocks : '(reading done)' });
+            msgs.push({ role: 'user', content: 'Write the answer now from the results above: a short title line, then 2 to 4 short sentences with the figures and their sources. Do not call more tools.' });
+            return round(n + 1);
+          }
+          if (!calls.length || n >= 8) return { text: text || 'I read the data but could not write the answer this time. Please ask again. · قرأت البيانات لكن لم أكتب الإجابة هذه المرة، اسأل مرة أخرى.', truncated: res.stop_reason === 'max_tokens', modelTierApplied: res.model };
           msgs.push({ role: 'assistant', content: blocks });
           return Promise.all(calls.map(function (c) {
             var t = byName[c.name];
