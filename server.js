@@ -1,7 +1,8 @@
 /**
  * Elite Agro Cloud on Hostinger (hPanel → Websites → eliteagrocloud.com, a Node.js web app built from
  * ALKAMELGIS/AgroCloud). It serves the built site and answers the chat's model turns at /api/ai/*.
- * The model keys are Hostinger environment variables only (OPENROUTER or ANTHROPIC_API_KEY, LOCAL_AI_URL…);
+ * The chat answers with AgroCloud AI built into the page; an optional company model server is set by
+ * Hostinger environment variables only (LOCAL_AI_URL, LOCAL_AI_MODEL, LOCAL_AI_KEY);
  * nothing secret is in this file or in the site.
  */
 import http from 'node:http';

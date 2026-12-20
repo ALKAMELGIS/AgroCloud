@@ -1,20 +1,15 @@
 /**
- * AI proxy for the public Elite Agro Cloud site (GitHub Pages has no server): the chat's model keys
- * live here as Worker secrets, never in the page. Only the allowed sites may use it, each visitor has
- * a per-minute limit, and the size of every request is capped.
+ * AI server route for Elite Agro Cloud (on the site's own Hostinger server, /api/ai).
  *
- *   GET  /ai/providers   -> which models are set up here: [{ id, label, model }]  (no secrets)
- *   POST /ai/messages    -> one model turn, Anthropic Messages shape in and out:
- *        { provider: 'anthropic' | 'agrocloud', system?, messages: [...], tools?: [{ name, description, input_schema }], max_tokens? }
- *        <- { content: [{ type: 'text', text } | { type: 'tool_use', id, name, input }], stop_reason, model }
+ * The chat answers with AgroCloud AI built into the page (no paid model, no key, no credit). This route
+ * only matters when the company runs its own model server: an OpenAI-compatible endpoint such as Ollama,
+ * vLLM or LM Studio on its own machine. Then that model can drive the same page tools.
  *
- * The page runs the tools itself (they read the site's own data) and sends the results back.
+ *   GET  /ai/providers   -> [{ id: 'agrocloud', label, model }] when a model server is set up, else []  (no secrets)
+ *   POST /ai/messages    -> one model turn, Anthropic Messages shape in and out (converted to OpenAI shape here).
  *
- * Keys come only from the environment (Hostinger → environment variables, or Worker secrets):
- *   Claude: ANTHROPIC_API_KEY, or OPENROUTER (an OpenRouter key; Claude through openrouter.ai,
- *           model OPENROUTER_MODEL, default anthropic/claude-sonnet-5.5);
- *   AgroCloud AI (your own OpenAI-compatible model): LOCAL_AI_URL (e.g. https://ai.example.com/v1), LOCAL_AI_KEY if needed.
- * Other settings: ALLOWED_ORIGINS, CLAUDE_MODEL, LOCAL_AI_MODEL, PER_MINUTE.
+ * Settings are environment variables only: LOCAL_AI_URL (e.g. http://10.0.0.5:11434/v1), LOCAL_AI_KEY if needed,
+ * LOCAL_AI_MODEL, ALLOWED_ORIGINS, PER_MINUTE. No third-party paid AI service is called.
  */
 const MAX_BODY = 400 * 1024;
 const MAX_TOKENS = 2000;
@@ -35,14 +30,8 @@ export function limited(ip, env, now = Date.now()) {
   return false;
 }
 
-export const openRouterKey = (env) => env.OPENROUTER || env.OPENROUTER_API_KEY || '';
-
 export function providers(env) {
-  const out = [];
-  if (env.ANTHROPIC_API_KEY) out.push({ id: 'anthropic', label: 'Claude', model: env.CLAUDE_MODEL || 'claude-sonnet-5-5' });
-  else if (openRouterKey(env)) out.push({ id: 'anthropic', label: 'Claude', model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5' });
-  if (env.LOCAL_AI_URL) out.push({ id: 'agrocloud', label: 'AgroCloud AI', model: env.LOCAL_AI_MODEL || 'local' });
-  return out;
+  return env.LOCAL_AI_URL ? [{ id: 'agrocloud', label: 'AgroCloud AI', model: env.LOCAL_AI_MODEL || 'local' }] : [];
 }
 
 /** The request as sent on, with sizes capped. Throws a message for a bad request. */
@@ -51,7 +40,7 @@ export function clean(body) {
   if (body.messages.length > 60) throw new Error('too many messages');
   const tools = Array.isArray(body.tools) ? body.tools.slice(0, 24).map((t) => ({ name: String(t.name).slice(0, 64), description: String(t.description || '').slice(0, 1500), input_schema: t.input_schema || { type: 'object', properties: {} } })) : [];
   return {
-    provider: body.provider === 'agrocloud' ? 'agrocloud' : 'anthropic',
+    provider: 'agrocloud',
     system: typeof body.system === 'string' ? body.system.slice(0, 20000) : undefined,
     messages: body.messages,
     tools,
@@ -59,18 +48,7 @@ export function clean(body) {
   };
 }
 
-async function anthropic(req, env) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: env.CLAUDE_MODEL || 'claude-sonnet-5-5', max_tokens: req.max_tokens, ...(req.system ? { system: req.system } : {}), messages: req.messages, ...(req.tools.length ? { tools: req.tools } : {}) }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j?.error?.message || `Claude answered ${r.status}`), { status: r.status === 429 ? 429 : 502 });
-  return { content: j.content || [], stop_reason: j.stop_reason, model: j.model };
-}
-
-/** Anthropic-shaped messages -> OpenAI chat messages (for AgroCloud AI, an OpenAI-compatible server). */
+/** Anthropic-shaped messages -> OpenAI chat messages (for the company's OpenAI-compatible model server). */
 export function toOpenAI(req) {
   const out = req.system ? [{ role: 'system', content: req.system }] : [];
   req.messages.forEach((m) => {
@@ -92,7 +70,7 @@ export function toOpenAI(req) {
 export function fromOpenAI(j) {
   const msg = j?.choices?.[0]?.message || {};
   const content = [];
-  // Text may come as a string or as parts [{ type: 'text', text }] depending on the provider behind the router.
+  // Text may come as a string or as parts [{ type: 'text', text }] depending on the server.
   const text = typeof msg.content === 'string' ? msg.content
     : Array.isArray(msg.content) ? msg.content.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('') : '';
   if (text) content.push({ type: 'text', text });
@@ -107,48 +85,19 @@ export function fromOpenAI(j) {
   return out;
 }
 
-/** One turn on an OpenAI-compatible server: AgroCloud AI, or Claude through OpenRouter. */
-async function openaiCompatible(req, { base, key, model, who, extra = {} }) {
-  const r = await fetch(`${String(base).replace(/\/+$/, '')}/chat/completions`, {
+/** One turn on the company's OpenAI-compatible model server. */
+async function local(req, env) {
+  const r = await fetch(`${String(env.LOCAL_AI_URL).replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
+    headers: { 'content-type': 'application/json', ...(env.LOCAL_AI_KEY ? { authorization: `Bearer ${env.LOCAL_AI_KEY}` } : {}) },
     body: JSON.stringify({
-      model, max_tokens: req.max_tokens, messages: toOpenAI(req), ...extra,
+      model: env.LOCAL_AI_MODEL || 'local', max_tokens: req.max_tokens, messages: toOpenAI(req),
       ...(req.tools.length ? { tools: req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })) } : {}),
     }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const message = j?.error?.message || `${who} answered ${r.status}`;
-    // 402 / "credits": the account cannot pay for this request (kept apart so a cheaper try can follow).
-    const noCredit = r.status === 402 || /credit|afford|insufficient|balance/i.test(message);
-    throw Object.assign(new Error(message), { status: noCredit ? 402 : r.status === 429 ? 429 : 502, noCredit });
-  }
+  if (!r.ok) throw Object.assign(new Error(j?.error?.message || `AgroCloud AI server answered ${r.status}`), { status: r.status === 429 ? 429 : 502 });
   return fromOpenAI(j);
-}
-const local = (req, env) => openaiCompatible(req, { base: env.LOCAL_AI_URL, key: env.LOCAL_AI_KEY, model: env.LOCAL_AI_MODEL || 'local', who: 'AgroCloud AI' });
-export const FALLBACK_MODEL = 'anthropic/claude-haiku-5.5';
-/**
- * Claude through OpenRouter. When the account cannot cover a request ("maximum cost exceeds your
- * available credits"), the same turn is tried once more on a smaller, cheaper model with fewer output
- * tokens (OPENROUTER_FALLBACK_MODEL, default Claude Haiku), so a low balance slows answers down
- * instead of stopping them. Only when that fails too does the page hear "no credit".
- */
-async function openRouter(req, env) {
-  const base = 'https://openrouter.ai/api/v1';
-  const key = openRouterKey(env);
-  // Low hidden reasoning, never returned: at the default level it used the whole token allowance before any
-  // answer was written (finish "length", empty text) and it costs credit. Some endpoints refuse to switch it
-  // off entirely, so it is kept small instead. The chat's agent loop does its own steps.
-  const extra = { reasoning: { effort: 'low', exclude: true } };
-  try {
-    return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)', extra });
-  } catch (e) {
-    if (!e.noCredit) throw e;
-    const small = { ...req, max_tokens: Math.min(req.max_tokens, 1000) };
-    const out = await openaiCompatible(small, { base, key, model: env.OPENROUTER_FALLBACK_MODEL || FALLBACK_MODEL, who: 'Claude Haiku (OpenRouter)', extra });
-    return { ...out, fallback: true };
-  }
 }
 
 const cors = (origin) => ({ 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type' });
@@ -167,14 +116,11 @@ export default {
     if (raw.length > MAX_BODY) return json({ error: 'The request is too large' }, 413, origin);
     let req;
     try { req = clean(JSON.parse(raw)); } catch (e) { return json({ error: e.message || 'Bad request' }, 400, origin); }
-    const set = providers(env).map((p) => p.id);
-    if (!set.length) return json({ error: 'No model is set up on the proxy yet' }, 503, origin);
-    if (!set.includes(req.provider)) req.provider = set[0];
+    if (!providers(env).length) return json({ error: 'No AgroCloud AI model server is set up (the chat answers with AgroCloud AI built in)' }, 503, origin);
     try {
-      const run = req.provider === 'agrocloud' ? local : env.ANTHROPIC_API_KEY ? anthropic : openRouter;
-      return json(await run(req, env), 200, origin);
+      return json(await local(req, env), 200, origin);
     } catch (e) {
-      return json({ error: e.message || 'The model did not answer', ...(e.noCredit ? { code: 'NO_CREDIT' } : {}) }, e.status || 502, origin);
+      return json({ error: e.message || 'The model did not answer' }, e.status || 502, origin);
     }
   },
 };
