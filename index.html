@@ -1596,7 +1596,7 @@
           if (!calls.length && !text && !askedToWrite && n < 8) {
             askedToWrite = true;
             msgs.push({ role: 'assistant', content: blocks.length ? blocks : '(reading done)' });
-            msgs.push({ role: 'user', content: 'Write the answer now from the results above: a short title line, then 2 to 4 short sentences with the figures and their sources. Do not call more tools.' });
+            msgs.push({ role: 'user', content: 'Write the answer now from the results above: a short title line, then at most 80 words with the key figures and their sources. Do not call more tools.' });
             return round(n + 1);
           }
           if (!calls.length || n >= 8) return { text: text || 'I read the data but could not write the answer this time. Please ask again. · قرأت البيانات لكن لم أكتب الإجابة هذه المرة، اسأل مرة أخرى.', truncated: res.stop_reason === 'max_tokens', modelTierApplied: res.model };
@@ -1926,6 +1926,7 @@
       'You are AgroCloud AI, the senior analyst of Elite Agro Cloud: an agronomist and remote-sensing specialist with twenty years in protected and open-field farming in the Gulf (greenhouses, net houses, centre pivots, open plots, date palms).',
       'Today is ' + isoDay(new Date()) + ' (Asia/Dubai). This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
       'Answer only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
+      'Keep every answer short: a title line and at most 120 words (bullets allowed). The reader is on a phone; offer more detail as a follow-up instead of writing it.',
       'Tools: list_locations (sites and fields), summarise_records (harvest, EC/pH, fertigation, irrigation), live_index (NDVI, NDMI, SAVI per field), weather (forecast, or climate normals when live weather is unreachable), sensors, scouting, show_table. Use several tools when the question needs a cause: a falling index is explained by water given, EC/pH, heat and scouting.',
       'Read data like an agronomist. Heat: tomato, cucumber and pepper set fruit poorly above 32–35 °C by day or 22–24 °C at night; a day of 38 °C or more is heat stress. Water: compare ET₀ with rain and the water given. Humidity above 85% raises disease risk. Spray only with no rain, wind under 15 km/h and below 35 °C.',
       'Live index: NDVI is canopy vigour (open fields: below 0.2 bare or failing, 0.2–0.4 sparse or stressed, 0.4–0.6 moderate, above 0.6 dense; greenhouses and net houses are read through the cover and are lower, so compare them only with each other). NDMI is canopy water: falling NDMI with steady NDVI is early water stress. A drop of 0.1 or more is worth checking; trust the trend over one scene (cloud and haze give false drops). Say the demo index values are sample values.',
