@@ -437,21 +437,11 @@
               :(ar?('## '+hname+' · هذا الأسبوع\n\nلا توجد إدخالات حصاد لهذا البيت من '+wkFrom+' إلى '+today2+'.'):('## '+hname+' · this week\n\nNo harvest entries for this house from '+wkFrom+' to '+today2+'.'))),
           artifacts:[],sources:formQ?[]:[HF],meta:META(['Read the question as: '+hname+' from its records','Read Harvest Entry for '+hname+', '+wkFrom+' to '+today2],[])};
       } else if(reqBody.agent&&/You are a supervisor/.test(reqBody.agent.instructions||'')){
-        // A supervisor agent: each specialist answers its part, then one joined answer.
-        var who=(reqBody.agent.instructions.match(/^- [^:]+/gm)||[]).map(function(x){return x.slice(2);});
-        var has=function(n){return who.indexOf(n)>=0;}, sprayQ=/spray|رش/i.test(t);
-        var stp=['Read the question as: '+(sprayQ?'is spraying safe tomorrow at MH':'field health')];
-        if(has('GIS agent')) stp.push(sprayQ?'GIS agent: found the MH fields':'GIS agent: grouped the fields by structure type (Agro_Structures)');
-        if(has('IoT and weather agent')) stp.push(sprayQ?'IoT and weather agent: checked wind, rain and heat for tomorrow by the hour':'IoT and weather agent: read soil moisture and the last 7 days of weather');
-        if(has('Remote sensing agent')&&!sprayQ) stp.push('Remote sensing agent: compared NDVI with 30 days ago');
-        if(has('Agriculture agent')) stp.push(sprayQ?'Agriculture agent: checked PHI and re-entry holds':'Agriculture agent: checked sprays and fertigation');
-        if(has('Operations agent')&&!sprayQ) stp.push('Operations agent: read this week’s Data Entry records');
-        if(has('Finance and cost agent')&&!sprayQ) stp.push('Finance and cost agent: costs per structure type this month');
-        if(has('Reporting agent')) stp.push('Reporting agent: built the report card');
-        stp.push('Joined the answers');
-        msg={content:sprayQ?(ar?'نعم، في MH غداً من **05:00 إلى 09:00**: الرياح أقل من 15 كم/س، بلا مطر، والحرارة تحت 35 °م. **NH 03** في فترة PHI حتى الخميس، فلا ترشّه.':'Yes, at MH tomorrow from **05:00 to 09:00**: wind under 15 km/h, no rain, below 35 °C. **NH 03** is on PHI hold until Thursday, so leave it out.')
-            :(ar?'**NH 01** أضعف حقل: NDVI نزل 0.12 خلال 30 يوماً، ورطوبة التربة تحت الحد يومين. السبب الأرجح الري، وليس آفة.':'**NH 01** is the weakest field: NDVI fell 0.12 in 30 days and soil moisture was under its limit for two days. Water is the likely cause, not pests.'),
-          artifacts:[],sources:[],meta:META(stp,[])};
+        // A supervisor agent: the demo has no live model, so its specialists cannot read the records.
+        // It says so plainly instead of a saved answer about a field nobody asked about (no invented figures).
+        msg={content:ar?'هذا عرض تجريبي بلا نموذج حي، فلا يستطيع الوكلاء قراءة السجلات هنا. اسأل عن حقل واحد (اكتب @ واختره) فأجيب من سجلاته: الري، EC/pH، الحصاد. أو اسأل عن NDVI أو NDMI للمنطقة الظاهرة فأقرأها من القمر الصناعي.'
+            :'This demo has no live model, so the agents cannot read the records here. Ask about one field (type @ and pick it) and I answer from its records: irrigation, EC/pH, harvest. Or ask for the NDVI or NDMI of the area in view and I read it from the satellite.',
+          artifacts:[],sources:[],meta:META(['Read the question','No live model in this demo'],ar?['NDMI للمنطقة الظاهرة','NDVI للمنطقة الظاهرة']:['NDMI of the area in view','NDVI of the area in view'])};
       } else if(window.__SCOUT&&/^(tomorrow|بكرة|بكره|غدا|غداً|(mon|tue|wed|thu|fri|sat|sun)\w* \d{1,2} \w{3}|pick a date|اختر تاريخ|\d{4}-\d{2}-\d{2})/i.test(t.trim())){
         // The answer to the agent's one question: the task, ready to confirm.
         var sc=window.__SCOUT, pickD=/pick|اختر/i.test(t);
