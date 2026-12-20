@@ -108,12 +108,12 @@ export function fromOpenAI(j) {
 }
 
 /** One turn on an OpenAI-compatible server: AgroCloud AI, or Claude through OpenRouter. */
-async function openaiCompatible(req, { base, key, model, who }) {
+async function openaiCompatible(req, { base, key, model, who, extra = {} }) {
   const r = await fetch(`${String(base).replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify({
-      model, max_tokens: req.max_tokens, messages: toOpenAI(req),
+      model, max_tokens: req.max_tokens, messages: toOpenAI(req), ...extra,
       ...(req.tools.length ? { tools: req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })) } : {}),
     }),
   });
@@ -137,12 +137,15 @@ export const FALLBACK_MODEL = 'anthropic/claude-haiku-5.5';
 async function openRouter(req, env) {
   const base = 'https://openrouter.ai/api/v1';
   const key = openRouterKey(env);
+  // No hidden reasoning: on some models it used the whole token allowance before any answer was written
+  // (finish "length", empty text) and it costs credit. The chat's agent loop does its own steps.
+  const extra = { reasoning: { enabled: false } };
   try {
-    return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)' });
+    return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)', extra });
   } catch (e) {
     if (!e.noCredit) throw e;
-    const small = { ...req, max_tokens: Math.min(req.max_tokens, 700) };
-    const out = await openaiCompatible(small, { base, key, model: env.OPENROUTER_FALLBACK_MODEL || FALLBACK_MODEL, who: 'Claude Haiku (OpenRouter)' });
+    const small = { ...req, max_tokens: Math.min(req.max_tokens, 800) };
+    const out = await openaiCompatible(small, { base, key, model: env.OPENROUTER_FALLBACK_MODEL || FALLBACK_MODEL, who: 'Claude Haiku (OpenRouter)', extra });
     return { ...out, fallback: true };
   }
 }
