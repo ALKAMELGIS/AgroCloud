@@ -1587,7 +1587,7 @@
       if (!msgs.length || msgs[0].role !== 'user') msgs.unshift({ role: 'user', content: '(start)' });
       var schema = tools.map(function (t) { return { name: t.name, description: t.description, input_schema: t.inputSchema || { type: 'object', properties: {} } }; });
       var round = function (n) {
-        return post({ system: system, messages: msgs, tools: schema, max_tokens: 1500 }).then(function (res) {
+        return post({ system: system, messages: msgs, tools: schema, max_tokens: 1000 }).then(function (res) {
           var blocks = res.content || [];
           var calls = blocks.filter(function (b) { return b.type === 'tool_use'; });
           var text = blocks.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
@@ -1597,7 +1597,7 @@
             var t = byName[c.name];
             var run = t ? Promise.resolve().then(function () { return t.execute(c.input || {}); }) : Promise.reject(new Error('Unknown tool ' + c.name));
             return run.then(function (out) {
-              return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out === undefined ? null : out).slice(0, 12000) };
+              return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out === undefined ? null : out).slice(0, 6000) };
             }, function (e) {
               return { type: 'tool_result', tool_use_id: c.id, is_error: true, content: String((e && e.message) || e).slice(0, 500) };
             });
@@ -1613,6 +1613,8 @@
   var answered = function (r, who) {
     return r.json().catch(function () { return {}; }).then(function (j) {
       if (r.status === 429) throw { code: 'rate_limited' };
+      // The AI account cannot pay for the request even on the cheaper model (the proxy tried both).
+      if (r.status === 402 || (j && j.code === 'NO_CREDIT')) throw { code: 'no_credit', message: (j.error && (j.error.message || j.error)) || 'No credit' };
       if (!r.ok) throw { code: 'model', message: (j.error && (j.error.message || j.error)) || (who + ' answered ' + r.status) };
       return j;
     });
@@ -1943,7 +1945,7 @@
     var history = body.conversationId ? api('/ai/conversations/' + encodeURIComponent(body.conversationId) + '/messages').catch(function () { return []; }) : Promise.resolve([]);
     return history.then(function (past) {
       var turns = [{ role: 'user', content: rules(lang) }];
-      (past || []).slice(-8).forEach(function (m) { if (m && m.content) turns.push({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 4000) }); });
+      (past || []).slice(-6).forEach(function (m) { if (m && m.content) turns.push({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 2000) }); });
       var mv = body.context && body.context.map;
       if (mv && typeof mv === 'object') {
         var mf = (Array.isArray(mv.fields) ? mv.fields : []).slice(0, 40).map(function (x) { return String(x).replace(/[\r\n"<>`]+/g, ' ').slice(0, 40); });
@@ -1979,6 +1981,7 @@
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || j.success === false) throw new Error((j && j.error && j.error.message) || 'Could not save'); return j.data; });
   }
 
+  var state0 = function () { return [{ tool: 'model', text: 'The live model is paused: the AI account needs credit', ok: false }]; };
   var HOLD = { not_granted: 1, sampling_disabled: 1, not_declared: 1, capability_disabled: 1, capability_removed: 1, tools_unavailable: 1 };
 
   function streamAsk(url, init) {
@@ -2018,6 +2021,18 @@
               return store(base, headers, body, message).then(function (data) { send({ type: 'done', data: data }); });
             }, function (e) {
               if (e && HOLD[e.code]) return sampleFallback(e.code);
+              if (e && e.code === 'no_credit') {
+                // No red error: say plainly that the live model is paused and what still works here.
+                var arq = body.lang === 'ar' || /[\u0600-\u06FF]/.test(body.text || '');
+                var paused = {
+                  content: arq
+                    ? '## النموذج الحي متوقف مؤقتاً\n\nحساب الذكاء الاصطناعي على الخادم يحتاج إلى رصيد، فلا أستطيع الإجابة بالنموذج الحي الآن. ما زلت أجيب من أدوات الموقع نفسه: اسأل عن حقل واحد (اكتب @ واختره) فأقرأ سجلاته، أو اطلب NDVI أو NDMI للمنطقة الظاهرة على الخريطة.'
+                    : '## Live model paused\n\nThe AI account on the server needs credit, so I cannot answer with the live model right now. I still answer from the site\'s own tools: ask about one field (type @ and pick it) and I read its records, or ask for the NDVI or NDMI of the area in view on the map.',
+                  artifacts: [], sources: [],
+                  meta: { mode: 'analyst', paused: 'no_credit', steps: state0(), followups: arq ? ['NDVI للمنطقة الظاهرة', 'NDMI للمنطقة الظاهرة'] : ['NDVI of the area in view', 'NDMI of the area in view'] },
+                };
+                return store(base, headers, body, paused).then(function (data) { send({ type: 'done', data: data }); });
+              }
               var msg = e && e.code === 'rate_limited' ? 'Too many questions right now. Please wait a little and ask again.'
                 : e && e.code === 'cancelled' ? 'Stopped.'
                 : /credit/i.test((e && e.message) || '') ? 'The AI account on the server has no credit left (' + e.message + '). Add credit to the key set in Hostinger, then ask again.'

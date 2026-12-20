@@ -112,11 +112,34 @@ async function openaiCompatible(req, { base, key, model, who }) {
     }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j?.error?.message || `${who} answered ${r.status}`), { status: r.status === 429 ? 429 : 502 });
+  if (!r.ok) {
+    const message = j?.error?.message || `${who} answered ${r.status}`;
+    // 402 / "credits": the account cannot pay for this request (kept apart so a cheaper try can follow).
+    const noCredit = r.status === 402 || /credit|afford|insufficient|balance/i.test(message);
+    throw Object.assign(new Error(message), { status: noCredit ? 402 : r.status === 429 ? 429 : 502, noCredit });
+  }
   return fromOpenAI(j);
 }
 const local = (req, env) => openaiCompatible(req, { base: env.LOCAL_AI_URL, key: env.LOCAL_AI_KEY, model: env.LOCAL_AI_MODEL || 'local', who: 'AgroCloud AI' });
-const openRouter = (req, env) => openaiCompatible(req, { base: 'https://openrouter.ai/api/v1', key: openRouterKey(env), model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)' });
+export const FALLBACK_MODEL = 'anthropic/claude-haiku-5.5';
+/**
+ * Claude through OpenRouter. When the account cannot cover a request ("maximum cost exceeds your
+ * available credits"), the same turn is tried once more on a smaller, cheaper model with fewer output
+ * tokens (OPENROUTER_FALLBACK_MODEL, default Claude Haiku), so a low balance slows answers down
+ * instead of stopping them. Only when that fails too does the page hear "no credit".
+ */
+async function openRouter(req, env) {
+  const base = 'https://openrouter.ai/api/v1';
+  const key = openRouterKey(env);
+  try {
+    return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)' });
+  } catch (e) {
+    if (!e.noCredit) throw e;
+    const small = { ...req, max_tokens: Math.min(req.max_tokens, 700) };
+    const out = await openaiCompatible(small, { base, key, model: env.OPENROUTER_FALLBACK_MODEL || FALLBACK_MODEL, who: 'Claude Haiku (OpenRouter)' });
+    return { ...out, fallback: true };
+  }
+}
 
 const cors = (origin) => ({ 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type' });
 const json = (data, status, origin) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', ...cors(origin) } });
@@ -141,7 +164,7 @@ export default {
       const run = req.provider === 'agrocloud' ? local : env.ANTHROPIC_API_KEY ? anthropic : openRouter;
       return json(await run(req, env), 200, origin);
     } catch (e) {
-      return json({ error: e.message || 'The model did not answer' }, e.status || 502, origin);
+      return json({ error: e.message || 'The model did not answer', ...(e.noCredit ? { code: 'NO_CREDIT' } : {}) }, e.status || 502, origin);
     }
   },
 };
