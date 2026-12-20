@@ -145,7 +145,7 @@ async function openRouter(req, env) {
     return await openaiCompatible(req, { base, key, model: env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5', who: 'Claude (OpenRouter)', extra });
   } catch (e) {
     if (!e.noCredit) throw e;
-    const small = { ...req, max_tokens: Math.min(req.max_tokens, 800) };
+    const small = { ...req, max_tokens: Math.min(req.max_tokens, 1000) };
     const out = await openaiCompatible(small, { base, key, model: env.OPENROUTER_FALLBACK_MODEL || FALLBACK_MODEL, who: 'Claude Haiku (OpenRouter)', extra });
     return { ...out, fallback: true };
   }
