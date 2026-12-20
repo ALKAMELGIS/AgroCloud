@@ -2007,7 +2007,8 @@
               if (e && HOLD[e.code]) return sampleFallback(e.code);
               var msg = e && e.code === 'rate_limited' ? 'Too many questions right now. Please wait a little and ask again.'
                 : e && e.code === 'cancelled' ? 'Stopped.'
-                : 'The assistant could not finish (' + ((e && (e.code || e.message)) || 'error') + '). Please ask again.';
+                : /credit/i.test((e && e.message) || '') ? 'The AI account on the server has no credit left (' + e.message + '). Add credit to the key set in Hostinger, then ask again.'
+                : 'The assistant could not finish (' + ((e && (e.message || e.code)) || 'error') + '). Please ask again.';
               send({ type: 'error', message: msg, code: (e && e.code) || 'AI_ERROR' });
             });
           });
