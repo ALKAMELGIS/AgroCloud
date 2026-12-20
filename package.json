@@ -1,0 +1,8 @@
+{
+  "name": "elite-agro-cloud-site",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "build": "node -e \"console.log('The site is already built')\"" }
+}
