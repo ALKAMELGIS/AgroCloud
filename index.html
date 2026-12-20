@@ -439,8 +439,8 @@
       } else if(reqBody.agent&&/You are a supervisor/.test(reqBody.agent.instructions||'')){
         // A supervisor agent: the demo has no live model, so its specialists cannot read the records.
         // It says so plainly instead of a saved answer about a field nobody asked about (no invented figures).
-        msg={content:ar?'هذا عرض تجريبي بلا نموذج حي، فلا يستطيع الوكلاء قراءة السجلات هنا. اسأل عن حقل واحد (اكتب @ واختره) فأجيب من سجلاته: الري، EC/pH، الحصاد. أو اسأل عن NDVI أو NDMI للمنطقة الظاهرة فأقرأها من القمر الصناعي.'
-            :'This demo has no live model, so the agents cannot read the records here. Ask about one field (type @ and pick it) and I answer from its records: irrigation, EC/pH, harvest. Or ask for the NDVI or NDMI of the area in view and I read it from the satellite.',
+        msg={content:ar?'هذا عرض تجريبي بلا نموذج حي، فلا يستطيع الوكلاء قراءة السجلات هنا. اسأل عن حقل واحد (اكتب @ واختره) فأجيب من سجلاته: الري، EC/pH، الحصاد. أو اسأل عن NDVI أو NDMI للمنطقة الظاهرة فأقرأها من القمر الصناعي. للإجابات الحية أضف مفتاح Claude من الإعدادات ← مفاتيح API (يبقى في هذا المتصفح).'
+            :'This demo has no live model, so the agents cannot read the records here. Ask about one field (type @ and pick it) and I answer from its records: irrigation, EC/pH, harvest. Or ask for the NDVI or NDMI of the area in view and I read it from the satellite. For live answers, add your Claude key in Settings → API Keys (it stays in this browser).',
           artifacts:[],sources:[],meta:META(['Read the question','No live model in this demo'],ar?['NDMI للمنطقة الظاهرة','NDVI للمنطقة الظاهرة']:['NDMI of the area in view','NDVI of the area in view'])};
       } else if(window.__SCOUT&&/^(tomorrow|بكرة|بكره|غدا|غداً|(mon|tue|wed|thu|fri|sat|sun)\w* \d{1,2} \w{3}|pick a date|اختر تاريخ|\d{4}-\d{2}-\d{2})/i.test(t.trim())){
         // The answer to the agent's one question: the task, ready to confirm.
@@ -1344,6 +1344,33 @@
         return jsonRes(ok(rows));
       }).catch(function(){ return new Response(JSON.stringify({success:false,error:{message:'The weather history service is not reachable'}}),{status:502,headers:{'Content-Type':'application/json'}}); });
     }
+    /* The chat's model on the public site: the key is typed by the user in Settings → API Keys and kept
+       in this browser only (never in the page's code); the chat then calls the model directly (demo-agent.js). */
+    var aiM=isApi(url)&&url.match(/\/settings\/ai(\/test|\/key|\/models|\/local|\/local\/models|\/local\/test)?(\?|$)/);
+    if(aiM){
+      var am=(init&&init.method)||'GET', ab={}; try{ ab=init&&init.body?JSON.parse(init.body):{}; }catch(e){}
+      var AIK='agro_ai_key_v1', AIL='agro_ai_local_v1';
+      var rd=function(k){ try{ return JSON.parse(localStorage.getItem(k)||'null')||{}; }catch(e){ return {}; } };
+      var wr=function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+      var mk=function(k){ return k?k.slice(0,7)+'••••'+k.slice(-4):null; };
+      var cfg=rd(AIK), loc=rd(AIL), sub=aiM[1]||'';
+      var view=function(){ return {provider:cfg.provider||'anthropic',model:cfg.model||'claude-sonnet-5-5',hasKey:!!cfg.key,keyMasked:mk(cfg.key),source:cfg.key?'device':null}; };
+      var fail=function(m){ return new Response(JSON.stringify({success:false,error:{message:m}}),{status:400,headers:{'Content-Type':'application/json'}}); };
+      var claudeCall=function(key,path,body){ return of('https://api.anthropic.com/v1/'+path,{method:body?'POST':'GET',headers:Object.assign({'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error((j.error&&j.error.message)||('Claude answered '+r.status)); return j; }); }); };
+      var locBase=function(u){ return String(u||'').trim().replace(/\/+$/,''); };
+      if(sub==='/key'){ cfg.key=''; wr(AIK,cfg); return Promise.resolve(jsonRes(ok(view()))); }
+      if(sub==='/models'){ var mkey=ab.apiKey&&ab.apiKey!=='USE_SAVED'?String(ab.apiKey).trim():cfg.key; if(!mkey) return Promise.resolve(fail('Enter an API key first'));
+        return claudeCall(mkey,'models').then(function(j){ return jsonRes(ok({models:(j.data||[]).map(function(m){ return {id:m.id}; })})); },function(e){ return fail(e.message); }); }
+      if(sub==='/test'){ var tkey=ab.apiKey&&ab.apiKey!=='USE_SAVED'?String(ab.apiKey).trim():cfg.key; if(!tkey) return Promise.resolve(jsonRes(ok({success:false,message:'Enter an API key first'})));
+        return claudeCall(tkey,'messages',{model:ab.model||cfg.model||'claude-sonnet-5-5',max_tokens:5,messages:[{role:'user',content:'Say OK'}]}).then(function(){ return jsonRes(ok({success:true,message:'Connected: the chat answers live with this key'})); },function(e){ return jsonRes(ok({success:false,message:e.message})); }); }
+      if(sub==='/local/models'){ var lb=locBase(ab.url||loc.url); if(!lb) return Promise.resolve(fail('Enter the address first'));
+        return of(lb+'/models').then(function(r){ return r.json(); }).then(function(j){ return jsonRes(ok({models:(j.data||[]).map(function(m){ return m.id; })})); },function(){ return fail('The model server did not answer from this browser (address, network or CORS)'); }); }
+      if(sub==='/local/test'){ if(!loc.url) return Promise.resolve(jsonRes(ok({ok:false,success:false,message:'Not set'})));
+        return of(locBase(loc.url)+'/chat/completions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:loc.model||'local',max_tokens:5,messages:[{role:'user',content:'Say OK'}]})}).then(function(r){ return jsonRes(ok({ok:r.ok,success:r.ok,message:r.ok?'Connected':'The model server answered '+r.status})); },function(){ return jsonRes(ok({ok:false,success:false,message:'Not reachable from this browser'})); }); }
+      if(sub==='/local'){ if(am==='PUT'){ loc={url:locBase(ab.url),model:String(ab.model||'').trim()}; wr(AIL,loc); } return Promise.resolve(jsonRes(ok({url:loc.url||'',model:loc.model||''}))); }
+      if(am==='PUT'){ cfg.provider=ab.provider||cfg.provider||'anthropic'; cfg.model=ab.model||cfg.model||'claude-sonnet-5-5'; if(ab.apiKey) cfg.key=String(ab.apiKey).trim(); wr(AIK,cfg); }
+      return Promise.resolve(jsonRes(ok(view())));
+    }
     var owmM=isApi(url)&&url.match(/\/(settings\/openweather(\/test|\/key)?|weather\/(status|current))(\?|$)/);
     if(owmM){
       var meth=(init&&init.method)||'GET', ob={}; try{ ob=init&&init.body?JSON.parse(init.body):{}; }catch(e){}
@@ -1528,21 +1555,146 @@
  * the same demo data the screens show. Claude decides which tools to call, the
  * steps stream to the chat as they happen, and the answer is Claude's own.
  *
- * Anywhere else (the public site, a local copy) there is no Claude to ask, so the
- * chat falls back to the demo's sample answers and labels them as such.
+ * On the public site the same agent runs live with the Claude key (or the AgroCloud AI address) the
+ * user saved in Settings → API Keys, kept in that browser only, or through an AI proxy when the build
+ * has one. Without any of them there is no live model, and the chat says so plainly.
  */
 (function () {
   var prevFetch = window.fetch;
   var samplerP = null;
   var enc = new TextEncoder();
 
+  var askProvider = null; // the model picked in the chat ('anthropic' | 'agrocloud'), for the proxy
+
+  /**
+   * A live model run from the page, with the same contract as claude.use('sample'): sample(turns,
+   * { tools }) runs the tool loop and resolves { text, truncated }. The tools run here, on the site's own
+   * data. `post(payload)` sends one Anthropic-shaped turn and resolves { content, stop_reason, model }.
+   */
+  function loopSampler(post) {
+    var fn = function (turns, opts) {
+      var tools = (opts && opts.tools) || [];
+      var byName = {};
+      tools.forEach(function (t) { byName[t.name] = t; });
+      var system = String((turns[0] && turns[0].content) || '');
+      var msgs = [];
+      turns.slice(1).forEach(function (t) {
+        var last = msgs[msgs.length - 1];
+        if (last && last.role === t.role && typeof last.content === 'string') last.content += '\n\n' + t.content;
+        else msgs.push({ role: t.role, content: String(t.content) });
+      });
+      if (!msgs.length || msgs[0].role !== 'user') msgs.unshift({ role: 'user', content: '(start)' });
+      var schema = tools.map(function (t) { return { name: t.name, description: t.description, input_schema: t.inputSchema || { type: 'object', properties: {} } }; });
+      var round = function (n) {
+        return post({ system: system, messages: msgs, tools: schema, max_tokens: 1500 }).then(function (res) {
+          var blocks = res.content || [];
+          var calls = blocks.filter(function (b) { return b.type === 'tool_use'; });
+          var text = blocks.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
+          if (!calls.length || n >= 8) return { text: text, truncated: res.stop_reason === 'max_tokens', modelTierApplied: res.model };
+          msgs.push({ role: 'assistant', content: blocks });
+          return Promise.all(calls.map(function (c) {
+            var t = byName[c.name];
+            var run = t ? Promise.resolve().then(function () { return t.execute(c.input || {}); }) : Promise.reject(new Error('Unknown tool ' + c.name));
+            return run.then(function (out) {
+              return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out === undefined ? null : out).slice(0, 12000) };
+            }, function (e) {
+              return { type: 'tool_result', tool_use_id: c.id, is_error: true, content: String((e && e.message) || e).slice(0, 500) };
+            });
+          })).then(function (results) { msgs.push({ role: 'user', content: results }); return round(n + 1); });
+        });
+      };
+      return round(0);
+    };
+    fn.limits = function () { return Promise.resolve({ tools: true }); };
+    return fn;
+  }
+
+  var answered = function (r, who) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (r.status === 429) throw { code: 'rate_limited' };
+      if (!r.ok) throw { code: 'model', message: (j.error && (j.error.message || j.error)) || (who + ' answered ' + r.status) };
+      return j;
+    });
+  };
+
+  /** Through an AI proxy (worker/ai-proxy) when the build has its address. */
+  function proxyPost(url) {
+    var base = String(url).replace(/\/+$/, '');
+    return function (payload) {
+      return prevFetch(base + '/ai/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ provider: askProvider || 'anthropic' }, payload)) })
+        .then(function (r) { return answered(r, 'The AI proxy'); });
+    };
+  }
+
+  /** Straight to Claude with the key the user saved in this browser (Settings → API Keys). */
+  function claudePost(cfg) {
+    return function (payload) {
+      return prevFetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: cfg.model || 'claude-sonnet-5-5', max_tokens: payload.max_tokens, system: payload.system, messages: payload.messages, tools: payload.tools && payload.tools.length ? payload.tools : undefined }),
+      }).then(function (r) { return answered(r, 'Claude'); }).then(function (j) { return { content: j.content || [], stop_reason: j.stop_reason, model: j.model }; });
+    };
+  }
+
+  /** Anthropic-shaped turns -> OpenAI chat messages, for AgroCloud AI (an OpenAI-compatible server). */
+  function toOpenAI(p) {
+    var out = p.system ? [{ role: 'system', content: p.system }] : [];
+    p.messages.forEach(function (m) {
+      if (typeof m.content === 'string') { out.push({ role: m.role, content: m.content }); return; }
+      var blocks = Array.isArray(m.content) ? m.content : [];
+      var text = blocks.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
+      if (m.role === 'assistant') {
+        var calls = blocks.filter(function (b) { return b.type === 'tool_use'; }).map(function (b) { return { id: b.id, type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input || {}) } }; });
+        var a = { role: 'assistant', content: text || null };
+        if (calls.length) a.tool_calls = calls;
+        out.push(a);
+      } else {
+        blocks.filter(function (b) { return b.type === 'tool_result'; }).forEach(function (b) { out.push({ role: 'tool', tool_call_id: b.tool_use_id, content: typeof b.content === 'string' ? b.content : JSON.stringify(b.content) }); });
+        if (text) out.push({ role: 'user', content: text });
+      }
+    });
+    return out;
+  }
+  function fromOpenAI(j) {
+    var msg = (j && j.choices && j.choices[0] && j.choices[0].message) || {};
+    var content = [];
+    if (msg.content) content.push({ type: 'text', text: msg.content });
+    (msg.tool_calls || []).forEach(function (c) {
+      var input = {};
+      try { input = JSON.parse((c.function && c.function.arguments) || '{}'); } catch (e) { input = {}; }
+      content.push({ type: 'tool_use', id: c.id, name: c.function && c.function.name, input: input });
+    });
+    return { content: content, stop_reason: (msg.tool_calls || []).length ? 'tool_use' : 'end_turn', model: j && j.model };
+  }
+
+  /** Straight to AgroCloud AI (your own model), saved in Settings → API Keys → AgroCloud AI. */
+  function localPost(loc) {
+    var base = String(loc.url).replace(/\/+$/, '');
+    return function (payload) {
+      var body = { model: loc.model || 'local', max_tokens: payload.max_tokens, messages: toOpenAI(payload) };
+      if (payload.tools && payload.tools.length) body.tools = payload.tools.map(function (t) { return { type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }; });
+      return prevFetch(base + '/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return answered(r, 'AgroCloud AI'); }).then(fromOpenAI);
+    };
+  }
+
+  function saved(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
+
   function sampler() {
-    if (!samplerP) {
-      samplerP = (window.claude && typeof window.claude.use === 'function')
-        ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; })
-        : Promise.resolve(null);
+    // Inside Claude: the viewer's own account.
+    if (window.claude && typeof window.claude.use === 'function') {
+      if (!samplerP) samplerP = Promise.resolve(window.claude.use('sample')).catch(function () { return null; });
+      return samplerP;
     }
-    return samplerP;
+    // The public site: an AI proxy if the build has one, else the key saved in this browser.
+    if (window.__AGRO_AI_PROXY__) return Promise.resolve(loopSampler(proxyPost(window.__AGRO_AI_PROXY__)));
+    var cfg = saved('agro_ai_key_v1');
+    var loc = saved('agro_ai_local_v1');
+    if (askProvider === 'agrocloud' && loc.url) return Promise.resolve(loopSampler(localPost(loc)));
+    if (cfg.key) return Promise.resolve(loopSampler(claudePost(cfg)));
+    if (loc.url) return Promise.resolve(loopSampler(localPost(loc)));
+    return Promise.resolve(null);
   }
 
   var ZONE_XY = { MH: [25.13, 55.88], AD: [24.25, 54.55], 'AL AIN': [24.2, 55.7], DB: [25.0, 55.3], AF: [25.3, 56.2], AM: [25.4, 55.5], BH: [24.1, 52.7], KE: [24.95, 56.1] };
@@ -1901,6 +2053,7 @@
             });
           });
         };
+        askProvider = body.provider || null;
         sampler().then(function (sample) {
           if (!sample || body.mode === 'tutor' || (body.attachments && body.attachments.length)) return sampleFallback(sample ? 'mode' : 'offline');
           return Promise.resolve(sample.limits && sample.limits()).catch(function () { return null; }).then(function (lim) {
@@ -1944,4 +2097,4 @@
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.39a11f72.js"></script><link href="./static/css/main.e8efbbcf.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.74e23af4.js"></script><link href="./static/css/main.e8efbbcf.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
