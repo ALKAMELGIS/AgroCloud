@@ -27,11 +27,15 @@
   var ZONES=[['AD',['Default Site','Site 1','Site 2']],['AF',['Default Site','Site 2']],['AL AIN',['AL Ain']],['AM',['Default Site','Site 3']],['BH',['Site 3']],['DB',['Default Site','Site 3']],['KE',['Site 3']],['MH',['Default Site','Site 1']]];
   /* The sample fields of MH · Site 1 carry their real Agro_Structures Farm_Code, so they link to their drawn shapes. */
   var REAL_CODES={'GH-01':'MH116','GH-02':'MH117','NH-01':'UOMAHNH001','NH-02':'UOMAHNH002','NH-03':'UOMAHNH003'};
+  /* Their real Location_ID in the layer (read 21 Dec 2026). */
+  var REAL_LOC={'MH116':'AEMAHGH00383','MH117':'AEMAHGH00384','UOMAHNH001':'AEMAHNH00385','UOMAHNH002':'AEMAHNH00389','UOMAHNH003':'AEMAHNH00393'};
   /* Zone names given by the owner (ZONE_ID → name); the others keep their code until named in Zones & Sites. */
   var ZONE_NAMES={AD:'Al Adlah',AF:"Al Fou'ah"};
   var countries=[],sites=[],areas=[],fields=[];
   /* Field staff (demo sample people) for User Field Assignment. */
-  var DEMO_STAFF=[{id:'u-w1',name:'Demo worker A',role:'worker',email:'ahmed@demo.test'},{id:'u-w2',name:'Demo scout B',role:'scouter',email:'sara@demo.test'},{id:'u-w3',name:'Demo agronomist C',role:'agronomist',email:'omar@demo.test'}];
+  var DEMO_STAFF=[{id:'u-w1',name:'Demo worker A',role:'worker',email:'worker.a@demo.test'},{id:'u-w2',name:'Demo scout B',role:'scouter',email:'scout.b@demo.test'},{id:'u-w3',name:'Demo agronomist C',role:'agronomist',email:'agronomist.c@demo.test'}];
+  /* People in User Management (demo samples): the field staff plus one farm (area) manager and one operations manager. */
+  var DEMO_USERS=[{id:'u-m1',name:'Demo area manager',role:'farm_manager',email:'area.manager@demo.test'},{id:'u-m2',name:'Demo operations manager',role:'operation_manager',email:'ops.manager@demo.test'}].concat(DEMO_STAFF).map(function(u){ return Object.assign({isActive:true,lastLogin:null},u); });
   ZONES.forEach(function(z,zi){
     var cid='c'+zi; countries.push({id:cid,name:ZONE_NAMES[z[0]]||z[0],code:z[0],country:'UAE'});
     z[1].forEach(function(sn,si){
@@ -40,7 +44,7 @@
         var aid=sid+'a'+ai; areas.push({id:aid,name:an,siteId:sid,site_id:sid,subtypeCode:ai?1001:1000});
         for(var k=1;k<=3;k++){ var fid=aid+'f'+k, nm=(ai?'NH-0':'GH-0')+k, code=z[0]+'-'+(si===z[1].length-1?'':'S'+si+'-')+(ai?'NH':'GH')+'-0'+k;
           if(z[0]==='MH'&&sn==='Site 1'&&REAL_CODES[nm]) code=REAL_CODES[nm];
-          fields.push({id:fid,name:nm,farmAreaId:aid,farm_area_id:aid,type:an,fieldType:an,subtypeCode:ai?1001:1000,area:1.2,gis_zone_id:z[0],gis_farm_code:code}); }
+          fields.push({id:fid,name:nm,farmAreaId:aid,farm_area_id:aid,type:an,fieldType:an,subtypeCode:ai?1001:1000,area:1.2,gis_zone_id:z[0],gis_farm_code:code,location_id:REAL_LOC[code]||null}); }
       });
     });
   });
@@ -190,7 +194,7 @@
     var hits=sib.filter(function(x){ var ob=geoBBox(x.geometry); var w=Math.min(b[2],ob[2])-Math.max(b[0],ob[0]), h=Math.min(b[3],ob[3])-Math.max(b[1],ob[1]); return w>eps&&h>eps; });
     if(hits.length) issues.push({code:'overlap',message:'Overlaps '+hits.map(function(x){return x.key_id;}).join(', ')+'.',keys:hits.map(function(x){return x.key_id;})});
     return {ok:!issues.length,issues:issues,area_ha:area}; }
-  /* Demo plantation codes (sample data, labelled DEMO-) on demo locations (Farm_Code stands in for Location_ID, which the shipped copy predates). */
+  /* Demo plantation codes (sample data, labelled DEMO-) on demo locations (on their real Location_ID). */
   function demoPlantSave(){ try{ localStorage.setItem('agro_demo_plant_v2',JSON.stringify(window.__demoPlant)); }catch(e){} }
   /* Cell edits of the structures layer (migration 212 in the real system), kept in this browser. */
   function demoFeatEdits(){ try{ return JSON.parse(localStorage.getItem('agro_demo_feat_edits_v1')||'{}')||{}; }catch(e){ return {}; } }
@@ -199,9 +203,9 @@
   function demoPlantList(){
     if(!window.__demoPlant){ try{ window.__demoPlant=JSON.parse(localStorage.getItem('agro_demo_plant_v2')||'null'); }catch(e){ window.__demoPlant=null; } }
     if(!window.__demoPlant) window.__demoPlant=[
-        {id:'dp1',plantation_code:'DEMO-2425-0112',location_id:'UOMAHNH007',season:'2024-25',status:'closed',opened_on:'2024-09-01',closed_on:'2025-05-30',source:'sage'},
-        {id:'dp2',plantation_code:'DEMO-2526-0087',location_id:'UOMAHNH007',season:'2025-26',status:'closed',opened_on:'2025-09-01',closed_on:'2026-01-15',source:'sage'},
-        {id:'dp3',plantation_code:'DEMO-2526-0143',location_id:'UOMAHNH007',season:'2025-26',status:'open',opened_on:'2026-01-16',closed_on:null,source:'sage'}];
+        {id:'dp1',plantation_code:'DEMO-2425-0112',location_id:'AEMAHNH00397',season:'2024-25',status:'closed',opened_on:'2024-09-01',closed_on:'2025-05-30',source:'sage'},
+        {id:'dp2',plantation_code:'DEMO-2526-0087',location_id:'AEMAHNH00397',season:'2025-26',status:'closed',opened_on:'2025-09-01',closed_on:'2026-01-15',source:'sage'},
+        {id:'dp3',plantation_code:'DEMO-2526-0143',location_id:'AEMAHNH00397',season:'2025-26',status:'open',opened_on:'2026-01-16',closed_on:null,source:'sage'}];
     return window.__demoPlant; }
   function demoPlantOn(loc,day){ if(!loc) return null; var o=demoPlantList().filter(function(p){ return String(p.location_id||'').toUpperCase()===String(loc).toUpperCase()&&(!p.opened_on||p.opened_on<=day)&&(!p.closed_on||p.closed_on>=day); }); return o.length===1?o[0].plantation_code:null; }
   function demoLocations(fc,url){
@@ -220,7 +224,7 @@
     }
     var ck=path.match(/^\/plantations\/locations\/([^/]+)\/check$/);
     if(ck){ var cid=decodeURIComponent(ck[1]).toUpperCase(), hit=all.filter(function(x){return x.location_id.toUpperCase()===cid;}), c0=CONN.filter(function(c){return c.id!=='layer77';})[0], lk=!!(c0&&c0.linked_features), ps=by[cid]||[], op=ps.filter(function(p){return p.status==='open';});
-      var st=[{key:'feature',label:'Feature in the structures layer',status:hit.length===1?'ok':'error',detail:hit.length===1?'Agro_Structures (copy) · Farm_Code stands in for Location_ID':hit.length?hit.length+' features share it':'not in the layer'},
+      var st=[{key:'feature',label:'Feature in the structures layer',status:hit.length===1?'ok':'error',detail:hit.length===1?'Agro_Structures (copy)':hit.length?hit.length+' features share it':'not in the layer'},
         {key:'field',label:'Field with this Location_ID',status:lk&&hit.length?'ok':'error',detail:lk&&hit.length?(hit[0].field_name||'field')+' · linked to the feature':'no field yet: run Sync'},
         {key:'versions',label:'Shape history',status:'warn',detail:'kept on the server (not in this demo)'},
         {key:'plantation',label:'Plantation codes',status:op.length===1?'ok':'warn',detail:ps.length?ps.length+' codes · open: '+(op.map(function(p){return p.plantation_code;}).join(', ')||'none'):'no code yet'},
@@ -834,6 +838,7 @@
     if(path==='/agronomic/thresholds'&&method==='GET'){var TH=[['ec_out',1.8,2.6,1.5,3.0],['ph_out',5.6,6.4,5.2,6.8],['temperature',18,32,12,38],['humidity',50,85,40,92]];var out=[];CROPS.slice(0,2).forEach(function(c,i){TH.forEach(function(t,j){out.push({id:'th'+i+'_'+j,cropId:'crop'+i,cropName:c,parameter:t[0],warningMin:t[1],warningMax:t[2],criticalMin:t[3],criticalMax:t[4],enabled:true});});});return ok(out);}
     if(path==='/field-types') return ok([{id:'ft1',name:'Greenhouse',structureCode:1000},{id:'ft2',name:'Nethouse',structureCode:1001},{id:'ft4',name:'Glasshouse',structureCode:1002},{id:'ft5',name:'Retractable Roof Houses',structureCode:1003},{id:'ft6',name:'Cravo',structureCode:1004},{id:'ft7',name:'Dates Farm',structureCode:1005},{id:'ft3',name:'PIVOT',structureCode:1006},{id:'ft8',name:'Farm Plots',structureCode:1007}]);
     if(path==='/seasons') return ok(SEASONS);
+    if(path==='/users'&&method==='GET') return ok(DEMO_USERS);
     if(path==='/assignments/my-access') return ok({isFullAccess:true,siteIds:null});
     if(path==='/assignments/users-without-locations') return ok([]);
     var fem=path.match(/^\/gis\/layers\/([^/]+)\/features\/([^/]+)$/);
@@ -907,7 +912,7 @@
       var aids=areas.filter(function(a){return sids.indexOf(a.siteId)>=0;}); var gs=geoStore();
       return fields.filter(function(f){ return aids.some(function(a){return a.id===f.farmAreaId;}); }).map(function(f){
         var a=aids.filter(function(x){return x.id===f.farmAreaId;})[0], s0=sites.filter(function(x){return x.id===a.siteId;})[0], g=(gs[f.id]||{}).geometry||null;
-        return {id:f.id,name:f.name,locationId:f.location_id||f.gis_farm_code||null,siteId:s0.id,siteName:s0.name,type:f.type||a.name,subtypeCode:f.subtypeCode||null,areaHa:g?geoArea(g):(f.area||null),geometry:g,assignedTo:[]}; }); }
+        return {id:f.id,name:f.name,locationId:f.location_id||null,siteId:s0.id,siteName:s0.name,type:f.type||a.name,subtypeCode:f.subtypeCode||null,areaHa:g?geoArea(g):(f.area||null),geometry:g,assignedTo:[]}; }); }
     if(path==='/geo/zones'&&method==='GET') return ok(countries.map(zoneView).map(function(z){
       var fs=zoneFieldsOf(z.id); return {id:z.id,zoneCode:z.zoneCode,zoneName:z.zoneName,label:z.zoneName||z.zoneCode,legacyZoneId:z.legacyZoneId,nameSource:z.nameSource,reviewStatus:z.reviewStatus,suggestion:z.suggestion,
         country:z.countryIso3?{iso3:z.countryIso3,name:z.countryName}:null,admin1:z.admin1?{name:z.admin1}:null,admin2:z.admin2?{name:z.admin2}:null,sites:sites.filter(function(x){return x.countryId===z.id;}).length,locations:fs.length}; }));
@@ -932,6 +937,15 @@
       var keep=(al[uzm[1]]||[]).filter(function(id){return inz.indexOf(id)<0;}); var mine=(ub.fieldIds||[]).filter(function(id){return inz.indexOf(id)>=0;});
       var before=(al[uzm[1]]||[]).filter(function(id){return inz.indexOf(id)>=0;}); al[uzm[1]]=keep.concat(mine); zwr(FK,al);
       return ok({fieldIds:mine,added:mine.filter(function(x){return before.indexOf(x)<0;}).length,removed:before.filter(function(x){return mine.indexOf(x)<0;}).length}); }
+    var uzz=path.match(/^\/assignments\/users\/([^/]+)\/zones(?:\/([^/]+))?$/);
+    if(uzz){ var ZAK='agro_demo_userzones_v1', zas=zrd(ZAK), mine0=zas[uzz[1]]||[];
+      if(method==='POST'){ var zb2=reqBody; try{ if(typeof zb2==='string') zb2=JSON.parse(zb2); }catch(e){ zb2={}; } var cid0=zb2.countryId||zb2.zoneId; if(cid0&&mine0.indexOf(cid0)<0) mine0.push(cid0); zas[uzz[1]]=mine0; zwr(ZAK,zas); return ok({countryId:cid0}); }
+      if(method==='DELETE'&&uzz[2]){ zas[uzz[1]]=mine0.filter(function(x){return x!==uzz[2];}); zwr(ZAK,zas); return ok({}); }
+      return ok(mine0.map(function(id){ var c=countries.filter(function(x){return x.id===id;})[0]; var v=c?zoneView(c):null; return {countryId:id,countryName:v?(v.zoneName||v.zoneCode):id,countryCode:v?v.zoneCode:''}; })); }
+    var ucm=path.match(/^\/assignments\/users\/([^/]+)\/countries$/);
+    if(ucm){ var CK='agro_demo_usercountries_v1', ucs=zrd(CK);
+      if(method==='PUT'){ var cb=reqBody; try{ if(typeof cb==='string') cb=JSON.parse(cb); }catch(e){ cb={}; } ucs[ucm[1]]=(cb.countries||[]).map(function(x){return String(x).toUpperCase();}); zwr(CK,ucs); return ok({countries:ucs[ucm[1]]}); }
+      return ok((ucs[ucm[1]]||[]).map(function(i){return {iso3:i,name:CNAME[i]||i};})); }
     if(path==='/assignments/assignable-users') return ok(DEMO_STAFF);
     var ulm=path.match(/^\/assignments\/users\/([^/]+)\/locations$/);
     if(ulm){ var ulk='agro_demo_userloc_v1', ul={}; try{ ul=JSON.parse(localStorage.getItem(ulk)||'{}')||{}; }catch(e){}
@@ -1092,8 +1106,7 @@
     if(COPY) return COPY;
     COPY=of('./agro_structures.geojson').then(function(r){ if(!r.ok) throw new Error('no copy'); return r.json(); })
       .then(function(fc){ if(!fc||!(fc.features||[]).length) throw new Error('empty'); fc.features.forEach(function(f,i){ if(f.id===undefined) f.id=(f.properties&&f.properties.OBJECTID)||i;
-        /* The shipped copy predates Location_ID: Farm_Code stands in (the live layer has its own). */
-        if(f.properties&&!f.properties.Location_ID&&f.properties.Farm_Code) f.properties.Location_ID=f.properties.Farm_Code; }); fc._snapshot=true; return fc; })
+        /* The shipped copy carries each feature's real Location_ID (joined by GlobalID from the live layer, 21 Dec 2026). */ }); fc._snapshot=true; return fc; })
       .catch(function(e){ COPY=null; throw e; });
     return COPY;
   }
@@ -1489,7 +1502,7 @@
       return autoLink().then(function(){ return jsonRes(body(url,'GET',null)); });
     }
     if(isApi(url)&&/\/gis\/layers\/[^/]+\/attributes/.test(url)){
-      /* The shipped copy of Agro_Structures as an attribute table; it predates Location_ID, so Farm_Code stands in. */
+      /* The shipped copy of Agro_Structures as an attribute table, with each feature's real Location_ID. */
       return fastLayer().then(function(fc){
         var q={}; (url.split('?')[1]||'').split('&').forEach(function(p){var kv=p.split('='); if(kv[0]) q[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]||'');});
         var c0=CONN.filter(function(c){return c.id!=='layer77';})[0], linked=!!(c0&&c0.linked_features), cnt={};
@@ -2372,4 +2385,4 @@
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.2639d1c3.js"></script><link href="./static/css/main.2e11cfd8.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.e1307c09.js"></script><link href="./static/css/main.2e11cfd8.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
