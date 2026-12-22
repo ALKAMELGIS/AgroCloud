@@ -36,8 +36,15 @@
   var DEMO_STAFF=[{id:'u-w1',name:'Demo worker A',role:'worker',email:'worker.a@demo.test'},{id:'u-w2',name:'Demo scout B',role:'scouter',email:'scout.b@demo.test'},{id:'u-w3',name:'Demo agronomist C',role:'agronomist',email:'agronomist.c@demo.test'}];
   /* People in User Management (demo samples): the field staff plus one farm (area) manager and one operations manager. */
   var DEMO_USERS=[{id:'u-m1',name:'Demo area manager',role:'farm_manager',email:'area.manager@demo.test'},{id:'u-m2',name:'Demo operations manager',role:'operation_manager',email:'ops.manager@demo.test'}].concat(DEMO_STAFF).map(function(u){ return Object.assign({isActive:true,lastLogin:null},u); });
+  /* AL AIN and BH were sample zones only; they are not in the Agro_Structures layer, so the demo no longer shows them
+     (their index stays reserved so the other sample ids do not move). */
+  var NOT_IN_LAYER={'AL AIN':1,BH:1};
+  /* Old ZONE_ID → the layer's Zone_Code (the zone key since migration 215). */
+  var ZONE_CODE_OF={MH:'MAH01',AD:'ADL01',AF:'FOH01',AM:'MSH01',DB:'DCT01',KE:'U4901',SBY:'SBY01',UG:'UGF01',SRB:'ZBC01'};
+  var ISO_COUNTRY={ARE:'UAE',SRB:'Serbia',MAR:'Morocco',MRT:'Mauritania',ETH:'Ethiopia',SAU:'Saudi Arabia',TZA:'Tanzania',SLE:'Sierra Leone'};
   ZONES.forEach(function(z,zi){
-    var cid='c'+zi; countries.push({id:cid,name:ZONE_NAMES[z[0]]||z[0],code:z[0],country:'UAE'});
+    if(NOT_IN_LAYER[z[0]]) return;
+    var cid='c'+zi; countries.push({id:cid,name:ZONE_NAMES[z[0]]||z[0],code:z[0],zoneCode:ZONE_CODE_OF[z[0]]||null,country:'UAE'});
     z[1].forEach(function(sn,si){
       var sid=cid+'s'+si; sites.push({id:sid,name:sn,countryId:cid,country_id:cid,location:z[0]});
       ['Greenhouse','Nethouse'].forEach(function(an,ai){
@@ -51,7 +58,7 @@
   /* The country of a zone (demo): the layer's country zones by code, the UAE zones by name; else none (shown under "Other"). */
   function zoneCountry(code){ var m={'UAE-NA':'UAE',RS:'Serbia',MA:'Morocco',MR:'Mauritania',ET:'Ethiopia',SA:'Saudi Arabia',TZ:'Tanzania',SL:'Sierra Leone'}; if(m[code]) return m[code]; return ZONES.some(function(z){return z[0]===code;})?'UAE':undefined; }
   /* Zones, sites, farm areas and fields created by "Import from ArcGIS" on this device. */
-  var IMP_KEY='agro_demo_import_v2';
+  var IMP_KEY='agro_demo_import_v3';
   (function(){ var im=null; try{ im=JSON.parse(localStorage.getItem(IMP_KEY)||'null'); }catch(e){} if(!im) return;
     (im.countries||[]).forEach(function(x){ if(!x.country) x.country=zoneCountry(x.code); if(ZONE_NAMES[x.code]&&x.name===x.code) x.name=ZONE_NAMES[x.code]; countries.push(x);}); (im.sites||[]).forEach(function(x){sites.push(x);});
     (im.areas||[]).forEach(function(x){areas.push(x);}); (im.fields||[]).forEach(function(x){fields.push(x);});
@@ -892,7 +899,7 @@
        Zone_Code, country and the OpenStreetMap suggestions (name, Admin 1, Admin 2; looked up 21 Dec 2026, © OpenStreetMap
        contributors, ODbL) come from the real Agro_Structures layer. Names the owner gave (AD, AF) count as edited and approved;
        the rest wait "To review". Reviews and field assignments are kept in this browser. */
-    var ZONE_SUG={"MAH01":["Al Layyan","Abu Dhabi",null,"ARE",60,24.7511,54.9018],"U4901":["Moulay Bousselham","Rabat-Salé-Kénitra","Cercle de Lalla Mimouna","MAR",35,34.8231,-6.1992],"FOH01":["Al Foaa","Abu Dhabi","Al Ain","ARE",69,24.358,55.8166],"ADL01":["Al Mi'rad","Abu Dhabi",null,"ARE",261,24.4153,54.828],"ARP01":["Rawdat Al Reef","Abu Dhabi",null,"ARE",6,24.4739,54.7077],"BTG01":["Khalifa Park","Abu Dhabi",null,"ARE",3,24.441,54.4638],"SEP01":["Saih Al Salam","Dubai",null,"ARE",1,24.8589,55.3539],"DCT01":["Saih Al Salam","Dubai",null,"ARE",19,24.8714,55.3432],"MNG01":["Qasr El Bahr","Abu Dhabi",null,"ARE",1,24.4691,54.405],"SBG01":["Sir Bani Yas","Abu Dhabi","Al Dhafrah Region","ARE",4,24.3263,52.5743],"AF101":[null,"Trarza",null,"MRT",55,16.8754,-16.254],"SBY01":["Sir Bani Yas","Abu Dhabi","Al Dhafrah Region","ARE",6,24.2728,52.6073],"L3201":["الخيس","Abu Dhabi","Al Dhafrah Region","ARE",1,22.9906,54.2295],"LWA01":["Mezaira","Abu Dhabi","Al Dhafrah Region","ARE",1,23.1642,53.8026],"MWJ01":["Al Muwaiji","Abu Dhabi","Al Ain","ARE",1,24.2168,55.6989],"DFN01":["Asharej","Abu Dhabi","Al Ain","ARE",1,24.212,55.6807],"MRF01":["Al Marakhaniya","Abu Dhabi","Al Ain","ARE",13,24.2072,55.6476],"RWD01":["Al Rawdah Al Sharqiyah","Abu Dhabi","Al Ain","ARE",1,24.157,55.6675],"KHZ01":["Al Khaznah","Abu Dhabi","Al Ain","ARE",1,24.1588,55.1039],"MSQ01":["Al Hiyar","Abu Dhabi","Al Ain","ARE",2,24.497,55.749],"MSK01":["Masakin","Abu Dhabi","Al Ain","ARE",2,24.4237,55.782],"DRH01":["Al Suwaih","Sharjah",null,"ARE",1,25.2867,55.8957],"MDM01":["Al Dafain","Sharjah","Al Madam","ARE",1,24.9674,55.7956],"JYB01":["Deira Al-Tamba","Fujairah",null,"ARE",1,25.6474,56.1307],"ADP01":["Al Hosn2","Sharjah",null,"ARE",1,25.3151,55.869],"MFP01":["Al Warqa","Ajman",null,"ARE",1,24.8158,56.0795],"SBF01":["Wishāh","Sharjah",null,"ARE",2,25.2343,55.9719],"ZKR01":["Zakhir","Abu Dhabi","Al Ain","ARE",2,24.1237,55.6609],"RWP01":["Al Qisees","Abu Dhabi","Al Ain","ARE",1,24.1129,55.6169],"MSH01":["Al Bateen","Abu Dhabi",null,"ARE",6,24.438,54.3748],"MLH01":["Milehah","Sharjah","Milehah","ARE",37,25.1003,55.9076],"BAS01":["Al Selal/Madinat Latifa","Dubai",null,"ARE",18,24.8539,55.2838],"FNK01":["Gourel Saldé","Trarza",null,"MRT",1,16.5827,-15.2438],"NHL01":["Nahil","Abu Dhabi","Al Ain","ARE",22,24.4872,55.543],"AKT01":["Arrondissement Souissi","Rabat-Salé-Kénitra","باشوية الرباط","MAR",1,33.9652,-6.797],"BLS01":["Sidi Al Kamel","Rabat-Salé-Kénitra","cercle de Baht","MAR",1,34.5929,-6.1289],"BML01":["Sidi Hammadi","Béni Mellal-Khénifra","cercle de Bni Moussa","MAR",1,32.2967,-6.5678],"FES01":["Aïn Chkef","Fez-Meknes","Cercle de Moulay Yacoub","MAR",1,33.9775,-5.182],"MRK01":["Al Ouidane","Marrakech-Safi","cercle d'Al Ouidane","MAR",15,31.585,-7.8751],"SFR01":["Zaouiat Bougrine","Fez-Meknes","cercle de El Menzel","MAR",2,33.8644,-4.4708],"AF201":[null,"Trarza",null,"MRT",1,16.8976,-16.2674],"UGF01":["Um Ghafah","Abu Dhabi","Al Ain","ARE",1,24.0785,55.9253],"RBP01":["Arrondissement Souissi","Rabat-Salé-Kénitra","باشوية الرباط","MAR",1,33.9621,-6.7998],"KWP01":["Al Khawaneej 2","Dubai",null,"ARE",1,25.2247,55.5168],"ASH01":["Al Mi'rad","Abu Dhabi",null,"ARE",1,24.3884,54.7983],"KJN01":["Obrovac",null,null,"SRB",50,45.3477,19.3978],"U7101":["Sivac",null,null,"SRB",23,45.725,19.3361],"U7201":["Sivac",null,null,"SRB",152,45.6506,19.381],"ZBC01":["Zobnatica",null,null,"SRB",105,45.8639,19.6498],"KJS01":["Karadjordjevo",null,null,"SRB",80,45.275,19.3159],"AGB01":["Bač",null,null,"SRB",4,45.3329,19.2519],"U6901":["Sivac",null,null,"SRB",93,45.7643,19.4135],"MBR01":["Sonta",null,null,"SRB",27,45.5611,19.0991]};
+    var ZONE_SUG={"MAH01":["Al Layyan","Abu Dhabi",null,"ARE",60,24.7511,54.9018],"U4901":["Moulay Bousselham","Rabat-Salé-Kénitra","Cercle de Lalla Mimouna","MAR",35,34.8231,-6.1992],"FOH01":["Al Foaa","Abu Dhabi","Al Ain","ARE",69,24.358,55.8166],"ADL01":["Al Mi'rad","Abu Dhabi",null,"ARE",261,24.4153,54.828],"ARP01":["Rawdat Al Reef","Abu Dhabi",null,"ARE",6,24.4739,54.7077],"BTG01":["Khalifa Park","Abu Dhabi",null,"ARE",3,24.441,54.4638],"SEP01":["Saih Al Salam (SEP01)","Dubai",null,"ARE",1,24.8589,55.3539],"DCT01":["Saih Al Salam (DCT01)","Dubai",null,"ARE",19,24.8714,55.3432],"MNG01":["Qasr El Bahr","Abu Dhabi",null,"ARE",1,24.4691,54.405],"SBG01":["Sir Bani Yas (SBG01)","Abu Dhabi","Al Dhafrah Region","ARE",4,24.3263,52.5743],"AF101":["Trarza (AF101)","Trarza",null,"MRT",55,16.8754,-16.254],"SBY01":["Sir Bani Yas (SBY01)","Abu Dhabi","Al Dhafrah Region","ARE",6,24.2728,52.6073],"L3201":["Hameem","Abu Dhabi","Al Dhafrah Region","ARE",1,22.9906,54.2295],"LWA01":["Mezaira","Abu Dhabi","Al Dhafrah Region","ARE",1,23.1642,53.8026],"MWJ01":["Al Muwaiji","Abu Dhabi","Al Ain","ARE",1,24.2168,55.6989],"DFN01":["Asharej","Abu Dhabi","Al Ain","ARE",1,24.212,55.6807],"MRF01":["Al Marakhaniya","Abu Dhabi","Al Ain","ARE",13,24.2072,55.6476],"RWD01":["Al Rawdah Al Sharqiyah","Abu Dhabi","Al Ain","ARE",1,24.157,55.6675],"KHZ01":["Al Khaznah","Abu Dhabi","Al Ain","ARE",1,24.1588,55.1039],"MSQ01":["Al Hiyar","Abu Dhabi","Al Ain","ARE",2,24.497,55.749],"MSK01":["Masakin","Abu Dhabi","Al Ain","ARE",2,24.4237,55.782],"DRH01":["Al Suwaih","Sharjah",null,"ARE",1,25.2867,55.8957],"MDM01":["Al Dafain","Sharjah","Al Madam","ARE",1,24.9674,55.7956],"JYB01":["Deira Al-Tamba","Fujairah",null,"ARE",1,25.6474,56.1307],"ADP01":["Al Hosn2","Sharjah",null,"ARE",1,25.3151,55.869],"MFP01":["Al Warqa","Ajman",null,"ARE",1,24.8158,56.0795],"SBF01":["Wishāh","Sharjah",null,"ARE",2,25.2343,55.9719],"ZKR01":["Zakhir","Abu Dhabi","Al Ain","ARE",2,24.1237,55.6609],"RWP01":["Al Qisees","Abu Dhabi","Al Ain","ARE",1,24.1129,55.6169],"MSH01":["Al Bateen","Abu Dhabi",null,"ARE",6,24.438,54.3748],"MLH01":["Milehah","Sharjah","Milehah","ARE",37,25.1003,55.9076],"BAS01":["Al Selal/Madinat Latifa","Dubai",null,"ARE",18,24.8539,55.2838],"FNK01":["Gourel Saldé","Trarza",null,"MRT",1,16.5827,-15.2438],"NHL01":["Nahil","Abu Dhabi","Al Ain","ARE",22,24.4872,55.543],"AKT01":["Arrondissement Souissi (AKT01)","Rabat-Salé-Kénitra","باشوية الرباط","MAR",1,33.9652,-6.797],"BLS01":["Sidi Al Kamel","Rabat-Salé-Kénitra","cercle de Baht","MAR",1,34.5929,-6.1289],"BML01":["Sidi Hammadi","Béni Mellal-Khénifra","cercle de Bni Moussa","MAR",1,32.2967,-6.5678],"FES01":["Aïn Chkef","Fez-Meknes","Cercle de Moulay Yacoub","MAR",1,33.9775,-5.182],"MRK01":["Al Ouidane","Marrakech-Safi","cercle d'Al Ouidane","MAR",15,31.585,-7.8751],"SFR01":["Zaouiat Bougrine","Fez-Meknes","cercle de El Menzel","MAR",2,33.8644,-4.4708],"AF201":["Trarza (AF201)","Trarza",null,"MRT",1,16.8976,-16.2674],"UGF01":["Um Ghafah","Abu Dhabi","Al Ain","ARE",1,24.0785,55.9253],"RBP01":["Arrondissement Souissi (RBP01)","Rabat-Salé-Kénitra","باشوية الرباط","MAR",1,33.9621,-6.7998],"KWP01":["Al Khawaneej 2","Dubai",null,"ARE",1,25.2247,55.5168],"ASH01":["Al Mi'rad","Abu Dhabi",null,"ARE",1,24.3884,54.7983],"KJN01":["Obrovac",null,null,"SRB",50,45.3477,19.3978],"U7101":["Sivac (U7101)",null,null,"SRB",23,45.725,19.3361],"U7201":["Sivac (U7201)",null,null,"SRB",152,45.6506,19.381],"ZBC01":["Zobnatica",null,null,"SRB",105,45.8639,19.6498],"KJS01":["Karadjordjevo",null,null,"SRB",80,45.275,19.3159],"AGB01":["Bač",null,null,"SRB",4,45.3329,19.2519],"U6901":["Sivac (U6901)",null,null,"SRB",93,45.7643,19.4135],"MBR01":["Sonta",null,null,"SRB",27,45.5611,19.0991]};
     /* Admin 1 › 2 › 3 per Zone_Code from geoBoundaries shapes (Admin 1/2; gbOpen, ODbL / CC BY) and OpenStreetMap where
        geoBoundaries has no level (UAE Admin 2, every Admin 3), computed 22 Dec 2026 from the real fields:
        [admin1, admin1 code, admin2, admin2 source, admin3, levels with none]. */
@@ -905,7 +912,9 @@
     function zoneView(c){
       var st=zrd(ZK)[c.id]||{}, code=String(c.code||'').toUpperCase(), zc=c.zoneCode||LEG[code]||(ZONE_SUG[code]?code:null), sg=zc?ZONE_SUG[zc]:null;
       var iso=(sg&&sg[3])||C2I[c.country]||null, owner=ZONE_NAMES[code]||null;
-      var name=st.zoneName||owner||null, src=st.nameSource||(owner?'edited':'code'), rev=st.reviewStatus||(owner?'approved':'to_review');
+      /* As in the live system (22 Dec 2026): the owner's two names, and the other 51 approved from OpenStreetMap. */
+      var approvedName=!owner&&sg&&sg[0]&&!st.zoneName?sg[0]:null;
+      var name=st.zoneName||owner||approvedName||null, src=st.nameSource||(owner?'edited':approvedName?'auto':'code'), rev=st.reviewStatus||(owner||approvedName?'approved':'to_review');
       var ad=zc?ZONE_ADM[zc]:null;
       var a1=st.admin1!==undefined?st.admin1:(ad?ad[0]:(sg&&sg[1])||null), a2=st.admin2!==undefined?st.admin2:(ad?ad[2]:(sg&&sg[2])||null), a3=st.admin3!==undefined?st.admin3:(ad?ad[4]:null);
       return Object.assign({},c,{name:name||c.name,zoneCode:zc||code,zoneName:name,legacyZoneId:code,nameSource:src,reviewStatus:rev,
@@ -1258,7 +1267,7 @@
     var h=COUNTRY_BOX.filter(function(b){ var q=b[1]; return x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]; })[0]; return h?h[0]:null; }
   /* Every field that has ZONE_ID + Farm_Code gets its shape from Agro_Structures (no new fields):
      the link is the Farm_Code, the drawing is saved in the system and kept if edited here. */
-  var LINKED=null, AUTO_KEY='agro_demo_autoimport_v1';
+  var LINKED=null, AUTO_KEY='agro_demo_autoimport_v2';
   function autoLink(){
     if(LINKED) return LINKED;
     var already=null; try{ already=localStorage.getItem(AUTO_KEY); }catch(e){}
@@ -1312,7 +1321,10 @@
     (fc.features||[]).forEach(function(ft){
       var p=ft.properties||{}, g=ft.geometry, cl=function(v){ var t=v===null||v===undefined?'':String(v).trim(); return /^<?null>?$|^none$|^n\/a$|^-$/i.test(t)?'':t; };
       if(!g||(g.type!=='Polygon'&&g.type!=='MultiPolygon')){ rep.issues.noGeometry++; return; }
-      var zone=cl(p.ZONE_ID).toUpperCase(), zoneName=zone, oid=cl(p.OBJECTID);
+      var zcode=cl(p.Zone_Code).toUpperCase(), iso=cl(p.Country_ISO3).toUpperCase();
+      /* Zones are keyed by Zone_Code (as in the real system); a feature of the shipped copy without one is no longer in the live layer. */
+      if(!zcode&&!fc._live){ rep.issues.missingKeys++; return; }
+      var zone=zcode||cl(p.ZONE_ID).toUpperCase(), zoneName=zone, oid=cl(p.OBJECTID);
       if(!zone){ var ctry=cl(p.Country); if(!ctry||ctry==='0'){ ctry=countryAt(g)||''; if(ctry) rep.issues.countryFromLocation++; } var cz2=COUNTRY_Z[ctry]||['UNASSIGNED','Unassigned']; zone=cz2[0]; zoneName=cz2[1]; rep.issues.noZone++; rep.issues.noZoneByCountry[zoneName]=(rep.issues.noZoneByCountry[zoneName]||0)+1; }
       var farm=cl(p.Farm_Code), ks='farm_code';
       if(!farm){ rep.issues.noFarmCode++; if(cl(p.Farm_Name)){ farm=cl(p.Farm_Name); ks='farm_name'; } else if(cl(p.ProjectCode)){ farm=cl(p.ProjectCode); ks='project_code'; } else if(oid){ farm='OID'+oid; ks='object_id'; } }
@@ -1321,13 +1333,13 @@
       var key=geoFieldKey(zone,farm); if(seen[key]){ rep.issues.duplicates.push(key); farm=farm+'-'+(cl(p.ProjectCode)||('OID'+oid)); key=geoFieldKey(zone,farm); } seen[key]=1; rep.features++;
       var sRaw=p.SITE===null||p.SITE===undefined?'':String(p.SITE).trim(), sLab=siteDom[sRaw]||sRaw, sCode=cl(p.Site_Code);
       var un=/not\s*applic|^n\s*\/?\s*a$|^none$/i.test(sLab)||(!sLab&&!sCode); if(un) rep.issues.notApplicable++;
-      var sName=un?'Unassigned':(/^\d+$/.test(sLab)?'Site '+sLab:(sLab||sCode||'Site')), sKey=un?'__U':(sCode||sName).toUpperCase();
+      var sName=un?'Unassigned':(/^\d+$/.test(sLab)?'Site '+sLab:(sLab||sCode||'Site')), sKey=un?'__U':((sCode&&/^\d+$/.test(sRaw))?sCode+'-'+sRaw:(sCode||sName)).toUpperCase();
       var sc=stCode(p.Structure_Type,stDom), aName=sc?ST_TYPES.filter(function(t){return t[0]===sc;})[0][1]:((stDom[String(p.Structure_Type)]||p.Structure_Type||'Other')+'');
       if(p.Structure_Type&&!sc) unk[aName]=1;
       if(sc){ rep.bySubtype[sc]=rep.bySubtype[sc]||{name:aName,count:0}; rep.bySubtype[sc].count++; }
       // zone
-      var z=cz[zone]; if(!z){ z=C.filter(function(c){return String(c.code).toUpperCase()===zone;})[0];
-        if(z) rep.zones.matched++; else { z={id:uid('c'),name:zoneName||ZONE_NAMES[zone]||zone,code:zone,country:zoneCountry(zone)}; C.push(z); im.countries.push(z); rep.zones.created++; } cz[zone]=z; }
+      var z=cz[zone]; if(!z){ z=C.filter(function(c){return String(c.code).toUpperCase()===zone||(c.zoneCode&&String(c.zoneCode).toUpperCase()===zone);})[0];
+        if(z) rep.zones.matched++; else { z={id:uid('c'),name:zoneName||ZONE_NAMES[zone]||zone,code:zone,zoneCode:zcode||null,country:ISO_COUNTRY[iso]||zoneCountry(zone)}; C.push(z); im.countries.push(z); rep.zones.created++; } cz[zone]=z; }
       // site
       var sk=z.id+'|'+sKey, s=cs[sk]; if(!s){ s=S.filter(function(x){return x.countryId===z.id&&((!un&&x.gis_site_code&&x.gis_site_code.toUpperCase()===sKey)||x.name.toLowerCase()===sName.toLowerCase());})[0];
         if(s){ rep.sites.matched++; if(!un&&!s.gis_site_code) s.gis_site_code=sKey; } else { s={id:uid('s'),name:sName,countryId:z.id,country_id:z.id,location:zone,gis_site_code:un?null:sKey}; S.push(s); im.sites.push(s); rep.sites.created++; }
@@ -1337,7 +1349,7 @@
         if(a) rep.farmAreas.matched++; else { a={id:uid('a'),name:aName,siteId:s.id,site_id:s.id}; A.push(a); im.areas.push(a); rep.farmAreas.created++; }
         st[a.id]=st[a.id]||{history:[]}; if(!st[a.id].subtype) st[a.id].subtype=sc; ca[ak]=a; }
       // field
-      var gid=cl(p.GlobalID), f=(gid&&Fl.filter(function(x){return x.gis_external_id===gid;})[0])||Fl.filter(function(x){return x.gis_zone_id&&String(x.gis_zone_id).toUpperCase()===zone&&String(x.gis_farm_code||'').toUpperCase()===farm.toUpperCase();})[0];
+      var gid=cl(p.GlobalID), f=(gid&&Fl.filter(function(x){return x.gis_external_id===gid;})[0])||Fl.filter(function(x){ var gz=x.gis_zone_id&&String(x.gis_zone_id).toUpperCase(); return gz&&(gz===zone||ZONE_CODE_OF[gz]===zone||gz===cl(p.ZONE_ID).toUpperCase())&&String(x.gis_farm_code||'').toUpperCase()===farm.toUpperCase();})[0];
       if(f){ rep.fields.matched++; if(f.farmAreaId!==a.id){ f.farmAreaId=a.id; f.farm_area_id=a.id; im.moves[f.id]=a.id; rep.fields.moved++; } }
       else { var nm=cl(p.Farm_Name)||farm; if(Fl.some(function(x){return x.farmAreaId===a.id&&x.name.toLowerCase()===nm.toLowerCase();})) nm=farm;
         f={id:uid('f'),name:nm,farmAreaId:a.id,farm_area_id:a.id,area:null,gis_zone_id:zone,gis_farm_code:farm,gis_external_id:gid||null}; Fl.push(f); im.fields.push(f); rep.fields.created++; }
