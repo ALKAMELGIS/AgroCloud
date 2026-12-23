@@ -58,11 +58,14 @@
   /* The country of a zone (demo): the layer's country zones by code, the UAE zones by name; else none (shown under "Other"). */
   function zoneCountry(code){ var m={'UAE-NA':'UAE',RS:'Serbia',MA:'Morocco',MR:'Mauritania',ET:'Ethiopia',SA:'Saudi Arabia',TZ:'Tanzania',SL:'Sierra Leone'}; if(m[code]) return m[code]; return ZONES.some(function(z){return z[0]===code;})?'UAE':undefined; }
   /* Zones, sites, farm areas and fields created by "Import from ArcGIS" on this device. */
-  var IMP_KEY='agro_demo_import_v3';
+  var IMP_KEY='agro_demo_import_v4';
   (function(){ var im=null; try{ im=JSON.parse(localStorage.getItem(IMP_KEY)||'null'); }catch(e){} if(!im) return;
     (im.countries||[]).forEach(function(x){ if(!x.country) x.country=zoneCountry(x.code); if(ZONE_NAMES[x.code]&&x.name===x.code) x.name=ZONE_NAMES[x.code]; countries.push(x);}); (im.sites||[]).forEach(function(x){sites.push(x);});
     (im.areas||[]).forEach(function(x){areas.push(x);}); (im.fields||[]).forEach(function(x){fields.push(x);});
-    var mv=im.moves||{}; fields.forEach(function(f){ if(mv[f.id]){ f.farmAreaId=mv[f.id]; f.farm_area_id=mv[f.id]; } });
+    var mv=im.moves||{}, lc=im.loc||{}; fields.forEach(function(f){ if(mv[f.id]){ f.farmAreaId=mv[f.id]; f.farm_area_id=mv[f.id]; } if(lc[f.id]) f.location_id=lc[f.id]; });
+    /* Sample rows the layer does not have (old "Default Site" fields and their sites) are dropped, as in the live system. */
+    var hd={}; (im.hide||[]).forEach(function(id){ hd[id]=1; });
+    [countries,sites,areas,fields].forEach(function(list){ for(var i=list.length-1;i>=0;i--) if(hd[list[i].id]) list.splice(i,1); });
   })();
   var CROPS=['Tomato','Cucumber','Pepper','Lettuce','Strawberry','Eggplant','Zucchini','Melon'];
   var NAMES=['GH-01','GH-02','GH-03','NH-01','NH-02','NH-03','GH-01','GH-02'];
@@ -1271,7 +1274,7 @@
     var h=COUNTRY_BOX.filter(function(b){ var q=b[1]; return x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]; })[0]; return h?h[0]:null; }
   /* Every field that has ZONE_ID + Farm_Code gets its shape from Agro_Structures (no new fields):
      the link is the Farm_Code, the drawing is saved in the system and kept if edited here. */
-  var LINKED=null, AUTO_KEY='agro_demo_autoimport_v2';
+  var LINKED=null, AUTO_KEY='agro_demo_autoimport_v3';
   function autoLink(){
     if(LINKED) return LINKED;
     var already=null; try{ already=localStorage.getItem(AUTO_KEY); }catch(e){}
@@ -1320,7 +1323,7 @@
     var rep={dryRun:!!opt.dryRun,layer:{name:'Agro_Structures',id:21,live:!!fc._live},features:0,zones:{created:0,matched:0},sites:{created:0,matched:0},farmAreas:{created:0,matched:0},
       fields:{created:0,matched:0,adopted:0,moved:0,rekeyed:0},shapes:{imported:0,keptEdited:0,repaired:0},parents:{farm_area:0,site:0,zone:0},bySubtype:{},
       issues:{missingKeys:0,noGeometry:0,duplicates:[],notApplicable:0,unknownStructure:[],noFarmCode:0,noZone:0,noZoneByCountry:{},countryFromLocation:0},overlaps:[]};
-    var seen={}, unk={}, cz={}, cs={}, ca={}, seq=0, uid=function(p){ seq++; return 'imp'+p+n+seq; };
+    var touched={}, seen={}, unk={}, cz={}, cs={}, ca={}, seq=0, uid=function(p){ seq++; return 'imp'+p+n+seq; };
     var hist=function(id,op){ st[id]=st[id]||{history:[]}; (st[id].history=st[id].history||[]).push({id:Date.now()+seq++,operation:op,edited_at:now,edited_by_name:'Demo Manager',area_ha:geoArea(st[id].geometry)}); };
     (fc.features||[]).forEach(function(ft){
       var p=ft.properties||{}, g=ft.geometry, cl=function(v){ var t=v===null||v===undefined?'':String(v).trim(); return /^<?null>?$|^none$|^n\/a$|^-$/i.test(t)?'':t; };
@@ -1354,14 +1357,26 @@
         st[a.id]=st[a.id]||{history:[]}; if(!st[a.id].subtype) st[a.id].subtype=sc; ca[ak]=a; }
       // field
       var gid=cl(p.GlobalID), f=(gid&&Fl.filter(function(x){return x.gis_external_id===gid;})[0])||Fl.filter(function(x){ var gz=x.gis_zone_id&&String(x.gis_zone_id).toUpperCase(); return gz&&(gz===zone||ZONE_CODE_OF[gz]===zone||gz===cl(p.ZONE_ID).toUpperCase())&&String(x.gis_farm_code||'').toUpperCase()===farm.toUpperCase();})[0];
-      if(f){ rep.fields.matched++; if(f.farmAreaId!==a.id){ f.farmAreaId=a.id; f.farm_area_id=a.id; im.moves[f.id]=a.id; rep.fields.moved++; } }
+      var lid=cl(p.Location_ID);
+      if(f){ rep.fields.matched++; touched[f.id]=1; if(lid&&f.location_id!==lid){ f.location_id=lid; if(!/^imp/.test(f.id)) (im.loc=im.loc||{})[f.id]=lid; } if(f.farmAreaId!==a.id){ f.farmAreaId=a.id; f.farm_area_id=a.id; im.moves[f.id]=a.id; rep.fields.moved++; } }
       else { var nm=cl(p.Farm_Name)||farm; if(Fl.some(function(x){return x.farmAreaId===a.id&&x.name.toLowerCase()===nm.toLowerCase();})) nm=farm;
-        f={id:uid('f'),name:nm,farmAreaId:a.id,farm_area_id:a.id,area:null,gis_zone_id:zone,gis_farm_code:farm,gis_external_id:gid||null}; Fl.push(f); im.fields.push(f); rep.fields.created++; }
+        f={id:uid('f'),name:nm,farmAreaId:a.id,farm_area_id:a.id,area:null,gis_zone_id:zone,gis_farm_code:farm,gis_external_id:gid||null,location_id:lid||null}; Fl.push(f); im.fields.push(f); rep.fields.created++; touched[f.id]=1; }
       st[f.id]=st[f.id]||{history:[]}; if(sc) st[f.id].subtype=sc;
       if(st[f.id].geometry&&st[f.id].src==='agrocloud'&&!opt.overwrite){ rep.shapes.keptEdited++; return; }
       st[f.id].geometry=g.type==='Polygon'?{type:'MultiPolygon',coordinates:[g.coordinates]}:g; st[f.id].src='arcgis'; st[f.id].at=now; hist(f.id,'import'); rep.shapes.imported++;
     });
     rep.issues.unknownStructure=Object.keys(unk);
+    /* A whole-layer import keeps only what the layer has: fields it did not bring go, then empty farm areas, sites and zones. */
+    if(opt.buildParents&&rep.features){
+      var gone={}, keep=function(list,ok){ return list.filter(function(x){ if(ok(x)) return true; gone[x.id]=1; return false; }); };
+      Fl=keep(Fl,function(f){ return touched[f.id]; });
+      A=keep(A,function(a){ return Fl.some(function(f){ return f.farmAreaId===a.id; }); });
+      S=keep(S,function(x){ return A.some(function(a){ return a.siteId===x.id; }); });
+      C=keep(C,function(c){ return S.some(function(x){ return x.countryId===c.id; }); });
+      rep.removedSamples=Object.keys(gone).length;
+      im.hide=(im.hide||[]).concat(Object.keys(gone).filter(function(id){ return !/^imp/.test(id); }));
+      ['countries','sites','areas','fields'].forEach(function(k){ im[k]=(im[k]||[]).filter(function(x){ return !gone[x.id]; }); });
+    }
     if(opt.buildParents){
       var pad={farm_area:0.00003,site:0.0001,zone:0.0002};
       [['farm_area',A,function(x){return Fl.filter(function(f){return f.farmAreaId===x.id;});}],['site',S,function(x){return A.filter(function(a){return a.siteId===x.id;});}],
