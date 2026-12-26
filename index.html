@@ -1794,8 +1794,25 @@
   var sgn = function (v) { return (v > 0 ? '+' : '') + r2(v, 3); };
   var iso = function (d) { return d.toISOString().slice(0, 10); };
 
+  // Talk (owner, 26 Dec 2026): greetings, thanks and small talk get a reply like a person's, not a card.
+  var TALK = [
+    ['hello', /^(hi+|hello|hey|hiya|yo|good (morning|afternoon|evening|day)|morning|salam|السلام عليكم|السلام|سلام|مرحبا|مرحباً|اهلا|أهلا|أهلين|هلا|هلا والله|صباح الخير|صباح النور|مساء الخير|مساء النور)(?=$|[\s,!.?؟،])/i],
+    ['how', /(how are you|how're you|how is it going|how are things|what'?s up|كيف حالك|كيفك|شلونك|شخبارك|عامل ايه|كيف الحال|اخبارك|أخبارك)/i],
+    ['thanks', /^(thanks|thank you|thx|ty|cheers|appreciated|شكرا|شكراً|مشكور|مشكورة|يعطيك العافية|تسلم|جزاك الله)/i],
+    ['who', /(who are you|what are you|your name|من انت|من أنت|مين انت|وش انت|ايش انت|اسمك)/i],
+    ['bye', /^(bye|goodbye|see you|good night|مع السلامة|الى اللقاء|إلى اللقاء|تصبح على خير|باي)/i],
+    ['ok', /^(ok|okay|great|nice|cool|perfect|good|fine|got it|تمام|ممتاز|زين|حلو|طيب|اوكي|أوكي|تمام التمام)[\s!.]*$/i],
+    ['help', /(what can you do|help me|how can you help|ماذا تستطيع|وش تقدر|ايش تقدر|ساعدني|كيف تساعدني)/i],
+  ];
+  var DATA_WORDS = /ndvi|ndmi|savi|harvest|water|irrigat|\bec\b|\bph\b|fertig|weather|spray|rain|sensor|pest|scout|field|site|حصاد|ري|ماء|سماد|طقس|رش|مطر|حساس|آف|حقل|موقع|بيت/i;
+  function talkOf(q) {
+    var s = String(q || '').trim();
+    if (!s || s.split(/\s+/).length > 8 || DATA_WORDS.test(s)) return null;
+    for (var i = 0; i < TALK.length; i++) if (TALK[i][1].test(s)) return TALK[i][0];
+    return null;
+  }
+
   var INTENTS = [
-    ['help', /^(hi|hello|hey|help|what can you do|مرحبا|اهلا|أهلا|السلام|ساعدني|ماذا تستطيع)/i],
     ['weather', /weather|rain|spray|temperature|heat|wind|humid|forecast|طقس|مطر|أمطار|امطار|رش|حرار|رياح|جو|رطوبة الجو|توقع/i],
     ['water', /water|irrigat|thirst|dry|ndmi|moisture|ري|ماء|مياه|عطش|جفاف|رطوبة/i],
     ['ecph', /\bec\b|\bph\b|salin|ملوح|حموض/i],
@@ -1807,9 +1824,9 @@
     ['places', /how many fields|list (the )?fields|which fields|sites|كم حقل|الحقول|المواقع|قائمة/i],
   ];
 
-  function intentOf(q) {
+  function intentOf(q, strict) {
     for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(q)) return INTENTS[i][0];
-    return 'index';
+    return strict ? null : 'index';
   }
 
   function periodOf(q) {
@@ -1826,6 +1843,35 @@
     return { fields: inView ? inView.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [], selected: sel ? sel.trim() : null };
   }
 
+  function talkReply(kind, ar, name, turns) {
+    var h = new Date().getHours();
+    var n = name ? (ar ? ' يا ' + name : ', ' + name) : '';
+    var first = turns.slice(1).filter(function (x) { return x && x.role === 'user'; }).length <= 1;
+    var pick = function (list) { return list[(turns.length + String(name).length) % list.length]; };
+    var en = {
+      hello: (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + n + '. ' + pick(['What would you like to look at today?', 'Nice to see you. What shall we look at — harvest, water or a field that worries you?', 'How can I help with the farms today?']),
+      how: pick(['All good here, thanks for asking' + n + '. The farms are quiet so far — want a quick look at what needs attention today?', 'Doing well' + n + ', thank you. Shall I check which fields need you today?']),
+      thanks: pick(['Anytime' + n + '. Just ask when you need the next one.', 'You are welcome' + n + '. I am here if anything else comes up.']),
+      who: 'I am AgroCloud AI, your farm assistant. I read this farm\'s own records — harvest, water, EC / pH, sprays, sensors, scouting and the satellite index — and answer from them. Ask me anything about your fields.',
+      bye: 'Take care' + n + '. I will be here when you need me.',
+      ok: pick(['Great. Anything else you want to check?', 'Good. Tell me when you want to look at something else.']),
+      help: 'Ask me the way you would ask a colleague: "which fields need water today?", "harvest at MH this week", "can we spray tomorrow?", or type @ to name a field. I answer from the farm\'s records and show the table behind it.',
+    };
+    var a = {
+      hello: (h < 12 ? 'صباح الخير' : 'مساء الخير') + n + '، أهلاً بك. ' + pick(['وش تحب نشوف اليوم؟', 'كيف أقدر أساعدك في المزارع اليوم؟', 'الحصاد، الري، ولا حقل معين يشغل بالك؟']),
+      how: pick(['بخير والحمد لله، شكراً على سؤالك' + n + '. تحب أشوف لك أي الحقول تحتاج انتباه اليوم؟', 'تمام والحمد لله' + n + '. أشيك لك على الحقول اليوم؟']),
+      thanks: pick(['العفو' + n + '، في الخدمة دائماً.', 'تسلم' + n + '، أنا هنا متى ما احتجت.']),
+      who: 'أنا AgroCloud AI، مساعدك في المزرعة. أقرأ سجلات المزرعة نفسها: الحصاد والري وEC / pH والرش والحساسات والاستكشاف ومؤشر الأقمار الصناعية، وأجيبك منها. اسألني عن أي حقل.',
+      bye: 'مع السلامة' + n + '، أنا هنا متى ما احتجتني.',
+      ok: pick(['ممتاز. تحب نشوف شي ثاني؟', 'تمام. قل لي متى تبغى نشوف شي ثاني.']),
+      help: 'اسألني مثل ما تسأل زميلك: «أي الحقول تحتاج ري اليوم؟»، «حصاد MH هذا الأسبوع»، «هل يصلح الرش بكرة؟»، أو اكتب @ لتسمي حقلاً. أجيبك من سجلات المزرعة وأعرض لك الجدول.',
+    };
+    var text = (ar ? a : en)[kind];
+    var fu = kind === 'bye' || kind === 'thanks' ? [] : ar ? ['ما الحقول التي تحتاج انتباه؟', 'ما الحقول التي تحتاج ري اليوم؟', 'هل يصلح الرش اليوم؟'] : ['Which fields need attention?', 'Which fields need water today?', 'Can we spray today?'];
+    if (!first && kind === 'hello') text = ar ? 'أهلاً من جديد' + n + '. وش نشوف الآن؟' : 'Hello again' + n + '. What shall we look at now?';
+    return fu.length ? text + '\nFOLLOWUPS: ' + fu.join(' | ') : text;
+  }
+
   function runEngine(turns, opts) {
     var tools = (opts && opts.tools) || [];
     var byName = {}; tools.forEach(function (t) { byName[t.name] = t; });
@@ -1835,6 +1881,14 @@
     var ar = AR.test(q);
     var t = function (en, a) { return ar ? a : en; };
     var map = mapOf(sys);
+    var name = ((sys.match(/User: ([^,\n]+),/) || [])[1] || '').trim().split(/\s+/)[0];
+    if (/^user$/i.test(name)) name = '';
+    var talk = talkOf(q);
+    if (talk) return Promise.resolve({ text: talkReply(talk, ar, name, turns), truncated: false, modelTierApplied: 'AgroCloud AI (built in)' });
+    // A short follow-up ("why?", "and last week?", "the other one") is read with the question before it.
+    var users = turns.slice(1).filter(function (x) { return x && x.role === 'user'; }); // turn 0 holds the rules
+    var prev = users.length > 1 ? String(users[users.length - 2].content || '') : '';
+    if (prev && !intentOf(q, true) && q.split(/\s+/).length <= 8) q = prev + ' ' + q;
     var per = periodOf(q);
     var kind = intentOf(q);
     var checked = [];
@@ -1846,15 +1900,6 @@
       var table = o.table ? call('show_table', o.table).catch(function () { return null; }) : Promise.resolve();
       return table.then(function () { return { text: lines.join('\n'), truncated: false, modelTierApplied: 'AgroCloud AI (built in)' }; });
     };
-
-    if (kind === 'help') {
-      return done({
-        title: t('What I can answer', 'ماذا أستطيع أن أجيب'),
-        body: t('I read this farm\'s own data: **field health** (NDVI, NDMI, SAVI), **water need**, **EC / pH**, **fertigation**, **harvest**, **weather and spray windows**, **IoT sensors** and **scouting**. Name a field (type @), a site or a period, e.g. "harvest at MH this week".',
-          'أقرأ بيانات المزرعة نفسها: **صحة الحقول** (NDVI وNDMI وSAVI)، **حاجة الري**، **EC / pH**، **التسميد**، **الحصاد**، **الطقس ونافذة الرش**، **الحساسات** و**الاستكشاف**. اذكر حقلاً (اكتب @) أو موقعاً أو مدة، مثل «حصاد MH هذا الأسبوع».'),
-        followups: ar ? ['ما الحقول التي تحتاج انتباه؟', 'ما الحقول التي تحتاج ري اليوم؟', 'هل يصلح الرش اليوم؟'] : ['Which fields need attention?', 'Which fields need water today?', 'Can we spray today?'],
-      });
-    }
 
     // Places first: a field or site named in the question narrows every look-up.
     return call('list_locations', {}).catch(function () { return { sites: [], fields: [] }; }).then(function (pl) {
@@ -2038,7 +2083,7 @@
   run.limits = function () { return Promise.resolve({ tools: true }); };
   run.builtIn = true;
   window.__agroLocalAI = run;
-  if (typeof module !== 'undefined') module.exports = { run: run, intentOf: intentOf, periodOf: periodOf, mapOf: mapOf };
+  if (typeof module !== 'undefined') module.exports = { run: run, talkOf: talkOf, intentOf: intentOf, periodOf: periodOf, mapOf: mapOf };
 }());
 </script><script>/*
  * AgroCloud AI in the site: the chat's agent over the site's own records.
@@ -2409,7 +2454,8 @@
     return [
       'You are AgroCloud AI, the senior analyst of Elite Agro Cloud: an agronomist and remote-sensing specialist with twenty years in protected and open-field farming in the Gulf (greenhouses, net houses, centre pivots, open plots, date palms).',
       'Today is ' + isoDay(new Date()) + ' (Asia/Dubai). This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
-      'Answer only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
+      'Talk like a colleague: greetings, thanks and small talk get a short, warm reply in the user\'s language with no title; short follow-ups ("why?", "and last week?") are read from the conversation.',
+      'Farm figures come only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
       'Keep every answer short: a title line and at most 120 words (bullets allowed). The reader is on a phone; offer more detail as a follow-up instead of writing it.',
       'Tools: list_locations (sites and fields), summarise_records (harvest, EC/pH, fertigation, irrigation), live_index (NDVI, NDMI, SAVI per field), weather (forecast, or climate normals when live weather is unreachable), sensors, scouting, show_table. Use several tools when the question needs a cause: a falling index is explained by water given, EC/pH, heat and scouting.',
       'Read data like an agronomist. Heat: tomato, cucumber and pepper set fruit poorly above 32–35 °C by day or 22–24 °C at night; a day of 38 °C or more is heat stress. Water: compare ET₀ with rain and the water given. Humidity above 85% raises disease risk. Spray only with no rain, wind under 15 km/h and below 35 °C.',
