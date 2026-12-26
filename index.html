@@ -1849,27 +1849,26 @@
     var first = turns.slice(1).filter(function (x) { return x && x.role === 'user'; }).length <= 1;
     var pick = function (list) { return list[(turns.length + String(name).length) % list.length]; };
     var en = {
-      hello: (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + n + '. ' + pick(['What would you like to look at today?', 'Nice to see you. What shall we look at — harvest, water or a field that worries you?', 'How can I help with the farms today?']),
-      how: pick(['All good here, thanks for asking' + n + '. The farms are quiet so far — want a quick look at what needs attention today?', 'Doing well' + n + ', thank you. Shall I check which fields need you today?']),
+      hello: (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + n + '. ' + pick(['What would you like to look at today?', 'Nice to see you. I am here when you need me.', 'How can I help with the farms today?']),
+      how: pick(['All good here, thanks for asking' + n + '.', 'Doing well' + n + ', thank you.']),
       thanks: pick(['Anytime' + n + '. Just ask when you need the next one.', 'You are welcome' + n + '. I am here if anything else comes up.']),
       who: 'I am AgroCloud AI, your farm assistant. I read this farm\'s own records — harvest, water, EC / pH, sprays, sensors, scouting and the satellite index — and answer from them. Ask me anything about your fields.',
       bye: 'Take care' + n + '. I will be here when you need me.',
-      ok: pick(['Great. Anything else you want to check?', 'Good. Tell me when you want to look at something else.']),
+      ok: pick(['Great.', 'Good.']),
       help: 'Ask me the way you would ask a colleague: "which fields need water today?", "harvest at MH this week", "can we spray tomorrow?", or type @ to name a field. I answer from the farm\'s records and show the table behind it.',
     };
     var a = {
-      hello: (h < 12 ? 'صباح الخير' : 'مساء الخير') + n + '، أهلاً بك. ' + pick(['وش تحب نشوف اليوم؟', 'كيف أقدر أساعدك في المزارع اليوم؟', 'الحصاد، الري، ولا حقل معين يشغل بالك؟']),
-      how: pick(['بخير والحمد لله، شكراً على سؤالك' + n + '. تحب أشوف لك أي الحقول تحتاج انتباه اليوم؟', 'تمام والحمد لله' + n + '. أشيك لك على الحقول اليوم؟']),
+      hello: (h < 12 ? 'صباح الخير' : 'مساء الخير') + n + '، أهلاً بك. ' + pick(['وش تحب نشوف اليوم؟', 'كيف أقدر أساعدك في المزارع اليوم؟', 'أنا هنا متى ما احتجتني.']),
+      how: pick(['بخير والحمد لله، شكراً على سؤالك' + n + '.', 'تمام والحمد لله' + n + '.']),
       thanks: pick(['العفو' + n + '، في الخدمة دائماً.', 'تسلم' + n + '، أنا هنا متى ما احتجت.']),
       who: 'أنا AgroCloud AI، مساعدك في المزرعة. أقرأ سجلات المزرعة نفسها: الحصاد والري وEC / pH والرش والحساسات والاستكشاف ومؤشر الأقمار الصناعية، وأجيبك منها. اسألني عن أي حقل.',
       bye: 'مع السلامة' + n + '، أنا هنا متى ما احتجتني.',
-      ok: pick(['ممتاز. تحب نشوف شي ثاني؟', 'تمام. قل لي متى تبغى نشوف شي ثاني.']),
+      ok: pick(['ممتاز.', 'تمام.']),
       help: 'اسألني مثل ما تسأل زميلك: «أي الحقول تحتاج ري اليوم؟»، «حصاد MH هذا الأسبوع»، «هل يصلح الرش بكرة؟»، أو اكتب @ لتسمي حقلاً. أجيبك من سجلات المزرعة وأعرض لك الجدول.',
     };
     var text = (ar ? a : en)[kind];
-    var fu = kind === 'bye' || kind === 'thanks' ? [] : ar ? ['ما الحقول التي تحتاج انتباه؟', 'ما الحقول التي تحتاج ري اليوم؟', 'هل يصلح الرش اليوم؟'] : ['Which fields need attention?', 'Which fields need water today?', 'Can we spray today?'];
     if (!first && kind === 'hello') text = ar ? 'أهلاً من جديد' + n + '. وش نشوف الآن؟' : 'Hello again' + n + '. What shall we look at now?';
-    return fu.length ? text + '\nFOLLOWUPS: ' + fu.join(' | ') : text;
+    return text;
   }
 
   function runEngine(turns, opts) {
@@ -1896,7 +1895,7 @@
     var done = function (o) {
       var lines = ['## ' + o.title, '', o.body];
       lines.push('', (ar ? '**ما تم فحصه:** ' : '**Checked:** ') + checked.concat(o.missing ? [o.missing] : []).join(ar ? '؛ ' : '; ') + '.');
-      lines.push('FOLLOWUPS: ' + (o.followups || []).join(' | '));
+      // No suggested questions (owner, 26 Dec 2026).
       var table = o.table ? call('show_table', o.table).catch(function () { return null; }) : Promise.resolve();
       return table.then(function () { return { text: lines.join('\n'), truncated: false, modelTierApplied: 'AgroCloud AI (built in)' }; });
     };
@@ -2454,7 +2453,7 @@
     return [
       'You are AgroCloud AI, the senior analyst of Elite Agro Cloud: an agronomist and remote-sensing specialist with twenty years in protected and open-field farming in the Gulf (greenhouses, net houses, centre pivots, open plots, date palms).',
       'Today is ' + isoDay(new Date()) + ' (Asia/Dubai). This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
-      'Talk like a colleague: greetings, thanks and small talk get a short, warm reply in the user\'s language with no title; short follow-ups ("why?", "and last week?") are read from the conversation.',
+      'Talk like a colleague: greetings, thanks and small talk get a short, warm reply in the user\'s language with no title; short follow-ups ("why?", "and last week?") are read from the conversation. Never suggest next questions or end with an offer; the user asks and you answer.',
       'Farm figures come only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
       'Keep every answer short: a title line and at most 120 words (bullets allowed). The reader is on a phone; offer more detail as a follow-up instead of writing it.',
       'Tools: list_locations (sites and fields), summarise_records (harvest, EC/pH, fertigation, irrigation), live_index (NDVI, NDMI, SAVI per field), weather (forecast, or climate normals when live weather is unreachable), sensors, scouting, show_table. Use several tools when the question needs a cause: a falling index is explained by water given, EC/pH, heat and scouting.',
@@ -2464,7 +2463,6 @@
       'Your text, in the one shape every answer has: first line "## " + a short title of what was answered and where (e.g. "## Spray window · NH-02" or "## حصاد الأسبوع · MH"); then the answer in 1–3 short sentences, the decision or number first in **bold**, each number with its source in brackets, then what to do; then a last line that starts exactly "**Checked:**" (Arabic "**ما تم فحصه:**") saying what you checked and whether it was within range, and what you could not check. Talk like a colleague: no greeting, no filler.',
       'Reply in the language and dialect the user wrote in (Arabic, including Gulf dialect, or English). Field and site names stay as written, digits in Latin.',
       'You can only read. If the user asks to change data, say what you would do and that they confirm it in the screen.',
-      'End with one line: FOLLOWUPS: question 1 | question 2 | question 3 (short follow-up questions in the user\'s language).',
       lang === 'ar' ? 'The user writes Arabic.' : '',
     ].join('\n');
   }
@@ -2593,4 +2591,4 @@
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.c6378aeb.js"></script><link href="./static/css/main.6aa1b7d0.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.663c180d.js"></script><link href="./static/css/main.6aa1b7d0.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
