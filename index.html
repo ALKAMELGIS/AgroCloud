@@ -757,25 +757,8 @@
         pesticides:[]});
     }
     // Demo-only field overview for the Farm Monitor, from the same sample readings as the EC/pH dashboard.
-    /* Demo-only GPS fleet: six machines around the MH nethouses moving on a loop, and two sample
-       provider connections. The real server never sees these. */
-    if(path==='/gps/equipment'&&method==='GET'){
-      var gNow=Date.now(), gB=[24.7625,54.8630];
-      var gM=[['Tractor 6155M','tractor','JD-6155M-0412','working','John Deere (demo)'],['Sprayer R4038','sprayer','JD-R4038-0088','working','John Deere (demo)'],
-        ['Loader 324','tractor','TLT-861234','idle','Teltonika trackers (demo)'],['Pickup 07','vehicle','TLT-861277','off','Teltonika trackers (demo)'],
-        ['Harvester S780','harvester','JD-S780-0021','no_signal','John Deere (demo)'],['Drone M300','drone',null,'never',null]];
-      return ok(gM.map(function(m,i){
-        var ang=(gNow/60000/6+i*1.1)%(Math.PI*2), lp=null;
-        if(m[3]!=='never'){
-          var age=m[3]==='no_signal'?200:m[3]==='off'?70:1;
-          lp={latitude:+(gB[0]+Math.sin(ang)*0.0016+(i-2)*0.0007).toFixed(6),longitude:+(gB[1]+Math.cos(ang)*0.0022).toFixed(6),
-            speed:m[3]==='working'?+(6+i*2.3).toFixed(1):0,heading:Math.round(ang*57.3)%360,recorded_at:new Date(gNow-age*60000).toISOString(),
-            engine_on:m[3]==='working'||m[3]==='idle',engine_hours:1200+i*311.5,fuel_pct:40+i*8};
-        }
-        return {id:'demo-eq-'+i,name:m[0],type:m[1],identifier:m[2],external_id:m[2],connection_id:m[4]?('demo-conn-'+(m[4].indexOf('Deere')>=0?1:2)):null,
-          connection_name:m[4],is_active:true,last_position:lp,state:m[3]};
-      }));
-    }
+    /* Owner, 31 Dec 2026: no made-up machines. The fleet stays empty until a real GPS provider is connected. */
+    if(path==='/gps/equipment'&&method==='GET') return ok([]);
     var gpsPos=path.match(/^\/gps\/positions\/(demo-eq-\d+)$/);
     if(gpsPos&&method==='GET'){
       var gi=+gpsPos[1].split('-').pop(), gOut=[], gStart=new Date(); gStart.setHours(6,0,0,0);
@@ -788,9 +771,7 @@
       {key:'traccar',name:'Traccar',connector:'rest_mapping',authType:'basic',baseUrlHint:'https://your-traccar-server/api/positions',note:'Traccar server (self-hosted or cloud). Speeds come in knots; ignition from the device attributes.',mapping:{list:'',id:'deviceId',time:'fixTime',lat:'latitude',lng:'longitude',speed:'speed',speedUnit:'knots',heading:'course',engineOn:'attributes.ignition',fuel:'attributes.fuel'}},
       {key:'samsara',name:'Samsara',connector:'rest_mapping',authType:'bearer',baseUrlHint:'https://api.samsara.com/fleet/vehicles/locations',note:'API token from the Samsara dashboard. Check the speed unit on the first Test.',mapping:{list:'data',id:'id',name:'name',time:'location.time',lat:'location.latitude',lng:'location.longitude',speed:'location.speed',speedUnit:'mph',heading:'location.heading'}},
       {key:'push',name:'Devices that send data (push)',connector:'push',authType:'none',note:'Trackers, a forwarding service or a phone app post JSON to this connection\'s ingest address.',mapping:{list:'points',id:'id',name:'name',time:'time',lat:'lat',lng:'lng',speed:'speed',heading:'heading',engineOn:'engineOn',engineHours:'engineHours',fuel:'fuel'}}]);
-    if(path==='/telematics/connections'&&method==='GET') return ok([
-      {id:'demo-conn-1',name:'John Deere (demo)',provider:'custom',connector:'rest_mapping',baseUrl:'https://example.invalid/positions',authType:'bearer',hasSecret:true,authSecret:'••••••••',mapping:{list:'data',id:'id',name:'name',time:'time',lat:'lat',lng:'lng',speed:'speed'},pollMinutes:5,isActive:true,lastSuccessAt:new Date(Date.now()-120000).toISOString(),lastError:null,machines:3,lastPointAt:new Date(Date.now()-60000).toISOString()},
-      {id:'demo-conn-2',name:'Teltonika trackers (demo)',provider:'push',connector:'push',ingestPath:'/api/v1/telematics/ingest/demo-token-not-real',authType:'none',mapping:{list:'points',id:'id',name:'name',time:'time',lat:'lat',lng:'lng',speed:'speed',engineOn:'engineOn'},pollMinutes:5,isActive:true,lastSuccessAt:new Date(Date.now()-3600000).toISOString(),lastError:null,machines:2,lastPointAt:new Date(Date.now()-4200000).toISOString()}]);
+    if(path==='/telematics/connections'&&method==='GET') return ok([]); /* no sample connections (owner, 31 Dec 2026) */
     if(path==='/telematics/test'&&method==='POST'){
       var tb=reqBody||{}, tm=tb.mapping||{}, tp=function(o,p){ p=String(p||'').replace(/^\$\.?/,'').replace(/\[\*\]/g,'').replace(/\[(\d+)\]/g,'.$1').replace(/^\./,''); if(!p) return o; return p.split('.').reduce(function(c,k){return c==null?undefined:c[k];},o); };
       var tpay=tb.sample; if(typeof tpay==='string'&&tpay.trim()){ try{ tpay=JSON.parse(tpay); }catch(e){ return {success:false,error:{message:'The sample is not valid JSON'}}; } }
