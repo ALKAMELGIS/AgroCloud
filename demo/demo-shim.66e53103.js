@@ -2579,6 +2579,92 @@
         return ok(ur || {});
       }
     }
+    /* The organisation's own attributes on its fields (migration 233): kept on this device. */
+    if (/^\/master-attributes\//.test(path)) {
+      var MAK = 'agro_demo_master_attrs_v1',
+        ma = { defs: [], values: {} },
+        mp = path.split('?')[0],
+        mbody = reqBody;
+      try {
+        ma = JSON.parse(localStorage.getItem(MAK) || 'null') || ma;
+      } catch (e) {}
+      try {
+        if (typeof mbody === 'string') mbody = JSON.parse(mbody);
+      } catch (e) {
+        mbody = {};
+      }
+      mbody = mbody || {};
+      var msave = function () {
+        try {
+          localStorage.setItem(MAK, JSON.stringify(ma));
+        } catch (e) {}
+      };
+      if (mp === '/master-attributes/defs' && method === 'GET')
+        return ok(
+          ma.defs.filter(function (d) {
+            return d.active !== false || /all=/.test(path);
+          }),
+        );
+      if (mp === '/master-attributes/defs' && method === 'POST') {
+        var mkey = String(mbody.key || mbody.label || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 40);
+        if (
+          ma.defs.some(function (d) {
+            return d.key === mkey;
+          })
+        )
+          return { success: false, error: { code: 'CONFLICT', message: 'An attribute "' + mkey + '" already exists' } };
+        var nd = {
+          id: 'ma' + Date.now(),
+          layer: 'field',
+          key: mkey,
+          label: mbody.label,
+          type: mbody.type,
+          options: mbody.type === 'list' ? mbody.options || [] : [],
+          required: !!mbody.required,
+          defaultValue: mbody.defaultValue || null,
+          min: mbody.min == null ? null : mbody.min,
+          max: mbody.max == null ? null : mbody.max,
+          sort: ma.defs.length,
+          active: true,
+        };
+        ma.defs.push(nd);
+        msave();
+        return ok(nd);
+      }
+      var mdm = /^\/master-attributes\/defs\/([^/]+)$/.exec(mp);
+      if (mdm && method === 'PUT') {
+        var md = ma.defs.filter(function (d) {
+          return d.id === mdm[1];
+        })[0];
+        if (!md) return { success: false, error: { code: 'NOT_FOUND', message: 'Attribute not found' } };
+        ['label', 'options', 'required', 'defaultValue', 'min', 'max', 'sort', 'active'].forEach(function (k) {
+          if (mbody[k] !== undefined) md[k] = mbody[k];
+        });
+        msave();
+        return ok(md);
+      }
+      if (mp === '/master-attributes/values' && method === 'GET') {
+        var mv = [];
+        Object.keys(ma.values).forEach(function (k) {
+          var parts = k.split('|');
+          mv.push({ fieldId: parts[1], defId: parts[0], value: ma.values[k] });
+        });
+        return ok(mv);
+      }
+      if (mp === '/master-attributes/values' && method === 'PUT') {
+        (mbody.rows || []).forEach(function (r) {
+          var k = r.defId + '|' + r.fieldId;
+          if (r.value == null || String(r.value).trim() === '') delete ma.values[k];
+          else ma.values[k] = String(r.value).trim();
+        });
+        msave();
+        return ok({ saved: (mbody.rows || []).length });
+      }
+    }
     /* Open-field forms (board 148 A): kept on this device. */
     if (path === '/open-field-records') {
       var OFK = 'agro_demo_open_field_v1',
