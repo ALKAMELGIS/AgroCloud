@@ -2580,6 +2580,252 @@
       }
     }
     /* The organisation's own attributes on its fields (migration 233): kept on this device. */
+    /* Data design (migration 234) on this device: domains and per-layer field and subtype rules, like ArcGIS Pro.
+       Demo samples (1 Jan 2027): a few domains and attributes are added the first time, marked "sample". */
+    if (/^\/data-design(\/|$)/.test(path)) {
+      var DDK = 'agro_demo_data_design_v1',
+        dd = null,
+        ddp = path.split('?')[0],
+        ddb = reqBody;
+      try {
+        dd = JSON.parse(localStorage.getItem(DDK) || 'null');
+      } catch (e) {}
+      try {
+        if (typeof ddb === 'string') ddb = JSON.parse(ddb);
+      } catch (e) {
+        ddb = {};
+      }
+      ddb = ddb || {};
+      var ddSave = function () {
+        try {
+          localStorage.setItem(DDK, JSON.stringify(dd));
+        } catch (e) {}
+      };
+      if (!dd) {
+        var cd = function (c, d, ar) {
+          return { code: c, description: d, descriptionAr: ar, active: true };
+        };
+        dd = {
+          domains: {
+            domains: [
+              {
+                name: 'Soil_Type',
+                description: 'Main soil or growing medium (sample)',
+                fieldType: 'text',
+                type: 'coded',
+                split: 'duplicate',
+                merge: 'default',
+                min: null,
+                max: null,
+                codes: [
+                  cd('SAND', 'Sand', 'رملية'),
+                  cd('SLOAM', 'Sandy loam', 'طميية رملية'),
+                  cd('LOAM', 'Loam', 'طميية'),
+                  cd('CLAY', 'Clay', 'طينية'),
+                  cd('COCO', 'Cocopeat', 'بيتموس جوز الهند'),
+                  cd('ROCK', 'Rockwool', 'صوف صخري'),
+                ],
+              },
+              {
+                name: 'Irrigation_Method',
+                description: 'How water reaches the plants (sample)',
+                fieldType: 'text',
+                type: 'coded',
+                split: 'duplicate',
+                merge: 'default',
+                min: null,
+                max: null,
+                codes: [
+                  cd('DRIP', 'Drip', 'تنقيط'),
+                  cd('HYDRO', 'Hydroponic', 'مائي'),
+                  cd('PIVOT', 'Centre pivot', 'محوري'),
+                  cd('SPRINK', 'Sprinkler', 'رشاش'),
+                ],
+              },
+              {
+                name: 'Crop_Stage',
+                description: 'Growth stage of the current crop (sample)',
+                fieldType: 'text',
+                type: 'coded',
+                split: 'duplicate',
+                merge: 'default',
+                min: null,
+                max: null,
+                codes: [
+                  cd('SEED', 'Seeding', 'بذر'),
+                  cd('VEG', 'Vegetative', 'خضري'),
+                  cd('FLW', 'Flowering', 'إزهار'),
+                  cd('FRT', 'Fruiting', 'إثمار'),
+                  cd('HRV', 'Harvest', 'حصاد'),
+                ],
+              },
+              {
+                name: 'Percent',
+                description: 'Whole percent 0 to 100 (sample)',
+                fieldType: 'short',
+                type: 'range',
+                split: 'duplicate',
+                merge: 'default',
+                min: 0,
+                max: 100,
+                codes: [],
+              },
+            ],
+          },
+          layers: {},
+          versions: { domains: 1 },
+        };
+        var MAK0 = 'agro_demo_master_attrs_v1',
+          ma0 = null;
+        try {
+          ma0 = JSON.parse(localStorage.getItem(MAK0) || 'null');
+        } catch (e) {}
+        ma0 = ma0 || { defs: [], values: {} };
+        var addDef = function (key, label, type) {
+          if (
+            ma0.defs.some(function (d) {
+              return d.key === key;
+            })
+          )
+            return;
+          ma0.defs.push({
+            id: 'ma_' + key,
+            layer: 'field',
+            key: key,
+            label: label,
+            type: type,
+            options: [],
+            required: false,
+            defaultValue: null,
+            min: null,
+            max: null,
+            sort: ma0.defs.length,
+            active: true,
+          });
+        };
+        addDef('soil', 'Soil', 'text');
+        addDef('irrigation', 'Irrigation method', 'text');
+        addDef('crop_stage', 'Crop stage', 'text');
+        addDef('shade_net', 'Shade net %', 'number');
+        try {
+          localStorage.setItem(MAK0, JSON.stringify(ma0));
+        } catch (e) {}
+        dd.layers.field = {
+          fields: {
+            soil: { domain: 'Soil_Type', default: 'SLOAM', popup: true, visible: true },
+            irrigation: { domain: 'Irrigation_Method', default: 'DRIP', popup: true, visible: true },
+            crop_stage: { domain: 'Crop_Stage', default: null, popup: true, visible: true },
+            shade_net: { domain: 'Percent', default: null, popup: true, visible: true },
+          },
+          subtypes: {
+            default: 1007,
+            rules: {
+              1000: { soil: { domain: 'Soil_Type', default: 'COCO' }, shade_net: { domain: 'Percent', default: '30' } },
+              1001: { shade_net: { domain: 'Percent', default: '40' } },
+              1002: {
+                soil: { domain: 'Soil_Type', default: 'ROCK' },
+                irrigation: { domain: 'Irrigation_Method', default: 'HYDRO' },
+              },
+              1006: {
+                soil: { domain: 'Soil_Type', default: 'SAND' },
+                irrigation: { domain: 'Irrigation_Method', default: 'PIVOT' },
+              },
+            },
+          },
+        };
+        dd.versions.field = 1;
+        ddSave();
+      }
+      var ddEmpty = { fields: {}, subtypes: { default: null, rules: {} } };
+      var ddAll = function () {
+        var L = {};
+        ['zone', 'site', 'farm_area', 'field'].forEach(function (l) {
+          L[l] = dd.layers[l] || ddEmpty;
+        });
+        return { domains: dd.domains, layers: L, versions: dd.versions };
+      };
+      if (ddp === '/data-design' && method === 'GET') return ok(ddAll());
+      if (ddp === '/data-design/domains' && method === 'PUT') {
+        dd.domains = (ddb && ddb.doc) || { domains: [] };
+        dd.versions.domains = (dd.versions.domains || 0) + 1;
+        ddSave();
+        return ok({ doc: dd.domains, version: dd.versions.domains });
+      }
+      var ddl = /^\/data-design\/layer\/(zone|site|farm_area|field)$/.exec(ddp);
+      if (ddl && method === 'PUT') {
+        dd.layers[ddl[1]] = (ddb && ddb.doc) || ddEmpty;
+        dd.versions[ddl[1]] = (dd.versions[ddl[1]] || 0) + 1;
+        ddSave();
+        return ok({ doc: dd.layers[ddl[1]], version: dd.versions[ddl[1]] });
+      }
+      var ddu = /^\/data-design\/usage\/([^/]+)$/.exec(ddp);
+      if (ddu) {
+        var use = [];
+        Object.keys(dd.layers).forEach(function (l) {
+          var doc = dd.layers[l] || ddEmpty;
+          Object.keys(doc.fields || {}).forEach(function (k) {
+            if (doc.fields[k].domain === ddu[1]) use.push({ layer: l, field: k, subtype: null });
+          });
+          Object.keys((doc.subtypes || {}).rules || {}).forEach(function (c) {
+            Object.keys(doc.subtypes.rules[c]).forEach(function (k) {
+              if (doc.subtypes.rules[c][k].domain === ddu[1]) use.push({ layer: l, field: k, subtype: Number(c) });
+            });
+          });
+        });
+        return ok(use);
+      }
+    }
+    /* A new field drawn from a Create features template (Places viewer): kept on this device like imported ones. */
+    var nfd = method === 'DELETE' && path.match(/^\/fields\/(fnew[^/]+)$/);
+    if (nfd) {
+      for (var nfi = fields.length - 1; nfi >= 0; nfi--) if (fields[nfi].id === nfd[1]) fields.splice(nfi, 1);
+      var nim2 = null;
+      try {
+        nim2 = JSON.parse(localStorage.getItem(IMP_KEY) || 'null');
+      } catch (e) {}
+      if (nim2 && nim2.fields) {
+        nim2.fields = nim2.fields.filter(function (x) {
+          return x.id !== nfd[1];
+        });
+        try {
+          localStorage.setItem(IMP_KEY, JSON.stringify(nim2));
+        } catch (e) {}
+      }
+      return ok({ id: nfd[1] });
+    }
+    if (path === '/fields' && method === 'POST') {
+      var nfb = reqBody;
+      try {
+        if (typeof nfb === 'string') nfb = JSON.parse(nfb);
+      } catch (e) {
+        nfb = {};
+      }
+      nfb = nfb || {};
+      var nfa = areas.filter(function (a) {
+        return a.id === nfb.farmAreaId;
+      })[0];
+      if (!nfa) return { success: false, error: { code: 'NOT_FOUND', message: 'Farm area not found' } };
+      var nf = {
+        id: 'fnew' + Date.now().toString(36),
+        name: String(nfb.name || 'New field').slice(0, 60),
+        farmAreaId: nfa.id,
+        farm_area_id: nfa.id,
+        area: nfb.area || null,
+        created_in_demo: true,
+      };
+      fields.push(nf);
+      var nim = null;
+      try {
+        nim = JSON.parse(localStorage.getItem(IMP_KEY) || 'null');
+      } catch (e) {}
+      nim = nim || { countries: [], sites: [], areas: [], fields: [] };
+      nim.fields = nim.fields || [];
+      nim.fields.push(nf);
+      try {
+        localStorage.setItem(IMP_KEY, JSON.stringify(nim));
+      } catch (e) {}
+      return ok(nf);
+    }
     if (/^\/master-attributes\//.test(path)) {
       var MAK = 'agro_demo_master_attrs_v1',
         ma = { defs: [], values: {} },
