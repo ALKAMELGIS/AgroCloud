@@ -6705,19 +6705,38 @@
       });
     }
     if (path === '/fields') {
+      /* Demo sample (1 Jan 2027): a field without a shape gets a point in its country, spread a little per zone, so
+         the weather board on Home turns through different places. Real fields carry their own location. */
+      var demoPoint = function (f) {
+        var loc = String(f.location_id || f.locationId || f.gis_farm_code || '').toUpperCase();
+        var base = {
+          AE: [24.83, 55.28],
+          MA: [34.88, -6.29],
+          RS: [45.25, 19.84],
+          SA: [24.71, 46.67],
+          EG: [30.04, 31.24],
+        }[loc.slice(0, 2)] || [24.83, 55.28];
+        var z = loc.slice(2, 5),
+          h = 0;
+        for (var i = 0; i < z.length; i++) h = (h * 31 + z.charCodeAt(i)) % 997;
+        return {
+          latitude: +(base[0] + ((h % 21) - 10) * 0.05).toFixed(4),
+          longitude: +(base[1] + ((((h / 21) | 0) % 21) - 10) * 0.05).toFixed(4),
+        };
+      };
       var fk = geoKeys(),
         fst = geoStore();
       return ok(
         fields.map(function (f) {
           var e = fst[f.id] || {};
           var cb = f.latitude == null && e.geometry ? geoBBox(e.geometry) : null;
-          /* Demo sample: fields without a shape get a point near Bab Al Shams so the weather shows. */ return Object.assign(
+          return Object.assign(
             {},
             f,
             cb
               ? { latitude: +((cb[1] + cb[3]) / 2).toFixed(6), longitude: +((cb[0] + cb[2]) / 2).toFixed(6) }
               : f.latitude == null
-                ? { latitude: 24.8329, longitude: 55.2811 }
+                ? demoPoint(f)
                 : {},
             {
               keyId: fk[f.id],
