@@ -1,1 +1,1125 @@
-{"name":"Agro_Structures","geometryType":"esriGeometryPolygon","objectIdField":"OBJECTID","maxRecordCount":2000,"drawingInfo":{"renderer":{"type":"uniqueValue","field1":"Structure_Type","uniqueValueInfos":[{"value":"1000","label":"Greenhouse","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[76,230,0,132],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[110,110,110,255],"width":0.7}}},{"value":"1001","label":"Nethouse","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[168,168,0,163],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[110,110,110,255],"width":0.7}}},{"value":"1002","label":"Glasshouse","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[255,255,255,255],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[255,255,115,255],"width":1}}},{"value":"1003","label":"Retractable Roof Houses","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[204,204,204,200],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[204,204,204,255],"width":0.7}}},{"value":"1004","label":"Cravo ","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[209,255,115,255],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[0,0,0,255],"width":1}}},{"value":"1005","label":"Dates Farm","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[130,130,130,0],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[169,0,230,255],"width":2}}},{"value":"1006","label":"PIVOT","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[130,130,130,0],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[255,255,0,255],"width":2}}},{"value":"1007","label":"Farm Plots","symbol":{"type":"esriSFS","style":"esriSFSSolid","color":[130,130,130,0],"outline":{"type":"esriSLS","style":"esriSLSSolid","color":[76,230,0,255],"width":1}}}]},"transparency":0},"typeIdField":"Structure_Type","types":[{"id":1000,"name":"Greenhouse"},{"id":1001,"name":"Nethouse"},{"id":1002,"name":"Glasshouse"},{"id":1003,"name":"Retractable Roof Houses"},{"id":1004,"name":"Cravo "},{"id":1005,"name":"Dates Farm"},{"id":1006,"name":"PIVOT"},{"id":1007,"name":"Farm Plots"}],"fields":[{"name":"OBJECTID","alias":"OBJECTID","type":"esriFieldTypeOID","domain":null},{"name":"ProjectCode","alias":"ProjectCode","type":"esriFieldTypeString","domain":null},{"name":"Country","alias":"Country","type":"esriFieldTypeSmallInteger","domain":[{"code":0,"name":"Not Available"},{"code":1,"name":"UAE"},{"code":2,"name":"Serbia"},{"code":3,"name":"Morocco"},{"code":4,"name":"Mauritania"},{"code":5,"name":"Ethiopia"},{"code":6,"name":"Saudi Arabia"},{"code":7,"name":"Tanzania"},{"code":8,"name":"Ethiopia"},{"code":9,"name":"KSA"},{"code":10,"name":"Sierra Leone"}]},{"name":"ZONE_ID","alias":"ZONE_ID","type":"esriFieldTypeString","domain":null},{"name":"SITE","alias":"SITE","type":"esriFieldTypeSmallInteger","domain":[{"code":1,"name":"Site 1"},{"code":2,"name":"Site 2"},{"code":3,"name":"Not Applicable"}]},{"name":"Site_Code","alias":"Site_Code","type":"esriFieldTypeString","domain":null},{"name":"Farm_Code","alias":"Farm_Code","type":"esriFieldTypeString","domain":null},{"name":"Farm_Name","alias":"Farm_Name","type":"esriFieldTypeString","domain":null},{"name":"Structure_Type","alias":"Structure_Type","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Category","alias":"Category","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Status","alias":"Status","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Irrigation_Type","alias":"Irrigation_Type","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Water_Source","alias":"Water_Source","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Climate_Control","alias":"Climate_Control","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Climate_Supplier","alias":"Climate_Supplier","type":"esriFieldTypeSmallInteger","domain":[{"code":12001,"name":"Ridder"},{"code":12002,"name":"Priva"},{"code":12003,"name":"Netafim"},{"code":12004,"name":"HortiMax"},{"code":12005,"name":"Hoogendoorn"},{"code":12006,"name":"Spagnol"},{"code":12007,"name":"BMS System (Honeywell)"},{"code":12008,"name":"Hanna Instruments"},{"code":12009,"name":"Valley 365 Agsense"},{"code":12010,"name":"HOBO Data Loggers"},{"code":12011,"name":"No Sensors"},{"code":12012,"name":"Other"}]},{"name":"Fertilization","alias":"Fertilization","type":"esriFieldTypeSmallInteger","domain":null},{"name":"Region","alias":"Region","type":"esriFieldTypeString","domain":null},{"name":"Area_ha","alias":"Area_ha","type":"esriFieldTypeDouble","domain":null},{"name":"High","alias":"High","type":"esriFieldTypeDouble","domain":null},{"name":"Remarks","alias":"Remarks","type":"esriFieldTypeString","domain":null},{"name":"Owner","alias":"Owner","type":"esriFieldTypeString","domain":null},{"name":"GlobalID","alias":"GlobalID","type":"esriFieldTypeGlobalID","domain":null},{"name":"Farm_Category","alias":"Farm_Category","type":"esriFieldTypeString","domain":[{"code":"VIP FARM","name":"VIP FARM"},{"code":"FARM","name":"FARM"},{"code":"Commercial Farm","name":"Commercial Farm"},{"code":"Private Farm","name":"Private Farm"},{"code":"Other","name":"Other"}]}],"_snapshot":"2026-11-15"}
+{
+ "name": "Agro_Structures",
+ "geometryType": "esriGeometryPolygon",
+ "objectIdField": "OBJECTID",
+ "maxRecordCount": 2000,
+ "drawingInfo": {
+  "renderer": {
+   "type": "uniqueValue",
+   "field1": "Structure_Type",
+   "uniqueValueGroups": [
+    {
+     "heading": "Structure_Type",
+     "classes": [
+      {
+       "label": "Greenhouse",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         76,
+         230,
+         0,
+         132
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          110,
+          110,
+          110,
+          255
+         ],
+         "width": 0.7
+        }
+       },
+       "values": [
+        [
+         "1000"
+        ]
+       ]
+      },
+      {
+       "label": "Nethouse",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         168,
+         168,
+         0,
+         163
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          110,
+          110,
+          110,
+          255
+         ],
+         "width": 0.7
+        }
+       },
+       "values": [
+        [
+         "1001"
+        ]
+       ]
+      },
+      {
+       "label": "Glasshouse",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         255,
+         255,
+         255,
+         255
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          255,
+          255,
+          115,
+          255
+         ],
+         "width": 1
+        }
+       },
+       "values": [
+        [
+         "1002"
+        ]
+       ]
+      },
+      {
+       "label": "Retractable Roof Houses",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         204,
+         204,
+         204,
+         200
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          204,
+          204,
+          204,
+          255
+         ],
+         "width": 0.7
+        }
+       },
+       "values": [
+        [
+         "1003"
+        ]
+       ]
+      },
+      {
+       "label": "Cravo ",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         209,
+         255,
+         115,
+         255
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          0,
+          0,
+          0,
+          255
+         ],
+         "width": 1
+        }
+       },
+       "values": [
+        [
+         "1004"
+        ]
+       ]
+      },
+      {
+       "label": "Dates Farm",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         130,
+         130,
+         130,
+         0
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          169,
+          0,
+          230,
+          255
+         ],
+         "width": 2
+        }
+       },
+       "values": [
+        [
+         "1005"
+        ]
+       ]
+      },
+      {
+       "label": "PIVOT",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         130,
+         130,
+         130,
+         0
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          255,
+          255,
+          0,
+          255
+         ],
+         "width": 2
+        }
+       },
+       "values": [
+        [
+         "1006"
+        ]
+       ]
+      },
+      {
+       "label": "Farm Plots",
+       "symbol": {
+        "type": "esriSFS",
+        "style": "esriSFSSolid",
+        "color": [
+         130,
+         130,
+         130,
+         0
+        ],
+        "outline": {
+         "type": "esriSLS",
+         "style": "esriSLSSolid",
+         "color": [
+          76,
+          230,
+          0,
+          255
+         ],
+         "width": 1
+        }
+       },
+       "values": [
+        [
+         "1007"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "uniqueValueInfos": [
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       76,
+       230,
+       0,
+       132
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        110,
+        110,
+        110,
+        255
+       ],
+       "width": 0.7
+      }
+     },
+     "value": "1000",
+     "label": "Greenhouse"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       168,
+       168,
+       0,
+       163
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        110,
+        110,
+        110,
+        255
+       ],
+       "width": 0.7
+      }
+     },
+     "value": "1001",
+     "label": "Nethouse"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       255,
+       255,
+       255,
+       255
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        255,
+        255,
+        115,
+        255
+       ],
+       "width": 1
+      }
+     },
+     "value": "1002",
+     "label": "Glasshouse"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       204,
+       204,
+       204,
+       200
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        204,
+        204,
+        204,
+        255
+       ],
+       "width": 0.7
+      }
+     },
+     "value": "1003",
+     "label": "Retractable Roof Houses"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       209,
+       255,
+       115,
+       255
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "width": 1
+      }
+     },
+     "value": "1004",
+     "label": "Cravo "
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       130,
+       130,
+       130,
+       0
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        169,
+        0,
+        230,
+        255
+       ],
+       "width": 2
+      }
+     },
+     "value": "1005",
+     "label": "Dates Farm"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       130,
+       130,
+       130,
+       0
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "width": 2
+      }
+     },
+     "value": "1006",
+     "label": "PIVOT"
+    },
+    {
+     "symbol": {
+      "type": "esriSFS",
+      "style": "esriSFSSolid",
+      "color": [
+       130,
+       130,
+       130,
+       0
+      ],
+      "outline": {
+       "type": "esriSLS",
+       "style": "esriSLSSolid",
+       "color": [
+        76,
+        230,
+        0,
+        255
+       ],
+       "width": 1
+      }
+     },
+     "value": "1007",
+     "label": "Farm Plots"
+    }
+   ],
+   "fieldDelimiter": ",",
+   "authoringInfo": {
+    "colorRamp": {
+     "type": "multipart",
+     "colorRamps": [
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        193,
+        184,
+        252,
+        255
+       ],
+       "toColor": [
+        193,
+        184,
+        252,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        206,
+        252,
+        179,
+        255
+       ],
+       "toColor": [
+        206,
+        252,
+        179,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        252,
+        185,
+        179,
+        255
+       ],
+       "toColor": [
+        252,
+        185,
+        179,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        179,
+        241,
+        252,
+        255
+       ],
+       "toColor": [
+        179,
+        241,
+        252,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        252,
+        233,
+        192,
+        255
+       ],
+       "toColor": [
+        252,
+        233,
+        192,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        252,
+        184,
+        231,
+        255
+       ],
+       "toColor": [
+        252,
+        184,
+        231,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        215,
+        252,
+        221,
+        255
+       ],
+       "toColor": [
+        215,
+        252,
+        221,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        221,
+        215,
+        252,
+        255
+       ],
+       "toColor": [
+        221,
+        215,
+        252,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        252,
+        215,
+        222,
+        255
+       ],
+       "toColor": [
+        252,
+        215,
+        222,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        245,
+        252,
+        179,
+        255
+       ],
+       "toColor": [
+        245,
+        252,
+        179,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        207,
+        231,
+        252,
+        255
+       ],
+       "toColor": [
+        207,
+        231,
+        252,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        231,
+        182,
+        252,
+        255
+       ],
+       "toColor": [
+        231,
+        182,
+        252,
+        255
+       ]
+      },
+      {
+       "type": "algorithmic",
+       "algorithm": "esriCIELabAlgorithm",
+       "fromColor": [
+        252,
+        217,
+        194,
+        255
+       ],
+       "toColor": [
+        252,
+        217,
+        194,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "transparency": 0
+ },
+ "typeIdField": "Structure_Type",
+ "types": [
+  {
+   "id": 1000,
+   "name": "Greenhouse"
+  },
+  {
+   "id": 1001,
+   "name": "Nethouse"
+  },
+  {
+   "id": 1002,
+   "name": "Glasshouse"
+  },
+  {
+   "id": 1003,
+   "name": "Retractable Roof Houses"
+  },
+  {
+   "id": 1004,
+   "name": "Cravo "
+  },
+  {
+   "id": 1005,
+   "name": "Dates Farm"
+  },
+  {
+   "id": 1006,
+   "name": "PIVOT"
+  },
+  {
+   "id": 1007,
+   "name": "Farm Plots"
+  }
+ ],
+ "fields": [
+  {
+   "name": "OBJECTID",
+   "alias": "OBJECTID",
+   "type": "esriFieldTypeOID",
+   "domain": null
+  },
+  {
+   "name": "ProjectCode",
+   "alias": "Project_Code",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Plot_Seq",
+   "alias": "Plot Sequence No.",
+   "type": "esriFieldTypeInteger",
+   "domain": null
+  },
+  {
+   "name": "Location_ID",
+   "alias": "Location ID",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "created_date",
+   "alias": "created_date",
+   "type": "esriFieldTypeDate",
+   "domain": null
+  },
+  {
+   "name": "Start_Date",
+   "alias": "Start Date (valid from)",
+   "type": "esriFieldTypeDate",
+   "domain": null
+  },
+  {
+   "name": "End_Date",
+   "alias": "End Date (valid to)",
+   "type": "esriFieldTypeDate",
+   "domain": null
+  },
+  {
+   "name": "last_edited_user",
+   "alias": "last_edited_user",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "created_user",
+   "alias": "created_user",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "last_edited_date",
+   "alias": "last_edited_date",
+   "type": "esriFieldTypeDate",
+   "domain": null
+  },
+  {
+   "name": "Country_ISO3",
+   "alias": "Country ISO3",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Zone_Code",
+   "alias": "Zone Code",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Parent_Location_ID",
+   "alias": "Parent Location ID (lineage)",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Country",
+   "alias": "Country",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": [
+    {
+     "code": 0,
+     "name": "Not Available"
+    },
+    {
+     "code": 2,
+     "name": "Serbia"
+    },
+    {
+     "code": 3,
+     "name": "Morocco"
+    },
+    {
+     "code": 4,
+     "name": "Mauritania"
+    },
+    {
+     "code": 5,
+     "name": "Ethiopia"
+    },
+    {
+     "code": 6,
+     "name": "Saudi Arabia"
+    },
+    {
+     "code": 1,
+     "name": "UAE"
+    },
+    {
+     "code": 7,
+     "name": "Tanzania"
+    },
+    {
+     "code": 10,
+     "name": "Sierra Leone"
+    },
+    {
+     "code": 8,
+     "name": "Somalia"
+    }
+   ]
+  },
+  {
+   "name": "ZONE_ID",
+   "alias": "ZONE_ID",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "SITE",
+   "alias": "Site",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Site_Code",
+   "alias": "Site_Code",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Farm_Code",
+   "alias": "Farm_Code",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Farm_Name",
+   "alias": "Farm_Name",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Structure_Type",
+   "alias": "Structure_Type",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Category",
+   "alias": "Category",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Status",
+   "alias": "Status",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": [
+    {
+     "code": 8001,
+     "name": "Active"
+    },
+    {
+     "code": 8002,
+     "name": "Inactive"
+    },
+    {
+     "code": 8003,
+     "name": "Under_Construction"
+    },
+    {
+     "code": 8004,
+     "name": "Maintenance"
+    }
+   ]
+  },
+  {
+   "name": "Irrigation_Type",
+   "alias": "Irrigation_Type",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Water_Source",
+   "alias": "Water_Source",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Climate_Control",
+   "alias": "Climate_Control",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Climate_Supplier",
+   "alias": "Climate_Supplier",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": [
+    {
+     "code": 12001,
+     "name": "Ridder"
+    },
+    {
+     "code": 12002,
+     "name": "Priva"
+    },
+    {
+     "code": 12003,
+     "name": "Netafim"
+    },
+    {
+     "code": 12004,
+     "name": "HortiMax"
+    },
+    {
+     "code": 12005,
+     "name": "Hoogendoorn"
+    },
+    {
+     "code": 12006,
+     "name": "Spagnol"
+    },
+    {
+     "code": 12007,
+     "name": "BMS System (Honeywell)"
+    },
+    {
+     "code": 12008,
+     "name": "Hanna Instruments"
+    },
+    {
+     "code": 12009,
+     "name": "Valley 365 Agsense"
+    },
+    {
+     "code": 12011,
+     "name": "No Sensors"
+    },
+    {
+     "code": 12012,
+     "name": "Other"
+    },
+    {
+     "code": 12010,
+     "name": "HOBO Data Loggers"
+    }
+   ]
+  },
+  {
+   "name": "Fertilization",
+   "alias": "Fertilization",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Region",
+   "alias": "Region",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Area_ha",
+   "alias": "Area_ha",
+   "type": "esriFieldTypeDouble",
+   "domain": null
+  },
+  {
+   "name": "High",
+   "alias": "High",
+   "type": "esriFieldTypeDouble",
+   "domain": null
+  },
+  {
+   "name": "Remarks",
+   "alias": "Remarks",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Owner",
+   "alias": "Owner",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "GlobalID",
+   "alias": "GlobalID",
+   "type": "esriFieldTypeGlobalID",
+   "domain": null
+  },
+  {
+   "name": "Farm_Category",
+   "alias": "Farm_Category",
+   "type": "esriFieldTypeString",
+   "domain": [
+    {
+     "code": "VIP FARM",
+     "name": "VIP FARM"
+    },
+    {
+     "code": "FARM",
+     "name": "FARM"
+    },
+    {
+     "code": "Commercial Farm",
+     "name": "Commercial Farm"
+    },
+    {
+     "code": "Private Farm",
+     "name": "Private Farm"
+    },
+    {
+     "code": "Other",
+     "name": "Other"
+    }
+   ]
+  },
+  {
+   "name": "Site_ID",
+   "alias": "Site_ID",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Area",
+   "alias": "Area",
+   "type": "esriFieldTypeDouble",
+   "domain": null
+  },
+  {
+   "name": "Plot_ID",
+   "alias": "Plot_ID",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Geo_ID",
+   "alias": "Geo_ID",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Plot_UID",
+   "alias": "Plot UID",
+   "type": "esriFieldTypeGUID",
+   "domain": null
+  },
+  {
+   "name": "Unique_Plot_Code",
+   "alias": "Unique Plot Code",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "QA_Flag",
+   "alias": "QA Flag",
+   "type": "esriFieldTypeSmallInteger",
+   "domain": null
+  },
+  {
+   "name": "Source_System",
+   "alias": "Source System",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "ERP_Ref",
+   "alias": "ERP Reference",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "AgroCloud_Ref",
+   "alias": "AgroCloud Reference",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Location_Source",
+   "alias": "Location Source",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Change_Type",
+   "alias": "Change Type",
+   "type": "esriFieldTypeString",
+   "domain": null
+  },
+  {
+   "name": "Shape__Area",
+   "alias": "Shape__Area",
+   "type": "esriFieldTypeDouble",
+   "domain": null
+  },
+  {
+   "name": "Shape__Length",
+   "alias": "Shape__Length",
+   "type": "esriFieldTypeDouble",
+   "domain": null
+  }
+ ],
+ "_snapshot": "2027-01-01",
+ "_count": 1197
+}
